@@ -1,14 +1,17 @@
 <template>
   <span ref="wrapperRef" class="help-tooltip-wrapper">
     <button
+      ref="triggerRef"
       type="button"
       class="help-trigger-btn"
       :aria-label="label || term || t('common.help')"
       :aria-expanded="isOpen"
       @click.stop="toggle"
-      @keydown.escape="close"
+      @keydown.escape="closeAndFocus"
     >
-      <HelpCircle class="help-icon" aria-hidden="true" />
+      <span class="help-icon-ring" aria-hidden="true">
+        <HelpCircle class="help-icon" aria-hidden="true" />
+      </span>
       <span class="sr-only">{{ label || term || t('common.help') }}</span>
     </button>
 
@@ -18,6 +21,7 @@
         class="help-popover"
         role="tooltip"
         @click.stop
+        @keydown.escape="closeAndFocus"
       >
         <div class="popover-head">
           <strong v-if="term" class="popover-term">{{ term }}</strong>
@@ -25,7 +29,7 @@
             type="button"
             class="popover-close-btn"
             :aria-label="t('common.close')"
-            @click.stop="close"
+            @click.stop="closeAndFocus"
           >
             <X class="close-icon" aria-hidden="true" />
           </button>
@@ -54,6 +58,7 @@ defineProps<{
 const { t } = useI18n()
 const isOpen = ref(false)
 const wrapperRef = ref<HTMLElement | null>(null)
+const triggerRef = ref<HTMLButtonElement | null>(null)
 
 function toggle() {
   isOpen.value = !isOpen.value
@@ -63,18 +68,31 @@ function close() {
   isOpen.value = false
 }
 
+function closeAndFocus() {
+  isOpen.value = false
+  triggerRef.value?.focus()
+}
+
 function handleDocumentClick(event: MouseEvent) {
   if (wrapperRef.value && !wrapperRef.value.contains(event.target as Node)) {
     close()
   }
 }
 
+function handleDocumentKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && isOpen.value) {
+    closeAndFocus()
+  }
+}
+
 onMounted(() => {
   document.addEventListener('click', handleDocumentClick)
+  document.addEventListener('keydown', handleDocumentKeydown)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleDocumentClick)
+  document.removeEventListener('keydown', handleDocumentKeydown)
 })
 </script>
 
@@ -92,28 +110,44 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.15rem;
-  height: 1.15rem;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -11px -10px;
   padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.help-icon-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
   border-radius: 50%;
   border: 1px solid var(--ink-3);
   background: var(--paper-raised);
-  color: var(--ink-2);
-  cursor: pointer;
-  transition: all var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 
-.help-trigger-btn:hover,
-.help-trigger-btn:focus-visible {
+.help-trigger-btn:hover .help-icon-ring,
+.help-trigger-btn:focus-visible .help-icon-ring {
   color: var(--ink);
   border-color: var(--ink);
   background: var(--highlight);
-  outline: none;
+}
+
+.help-trigger-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
 }
 
 .help-icon {
-  width: 0.75rem;
-  height: 0.75rem;
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
 .help-popover {
@@ -164,7 +198,10 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -10px -10px 0;
+  padding: 0;
   color: var(--ink-3);
   cursor: pointer;
 }
@@ -198,14 +235,14 @@ onBeforeUnmount(() => {
 
 .tip-badge {
   display: inline-block;
-  padding: 1px 4px;
+  padding: 1px 6px;
   background-color: var(--highlight);
   color: var(--highlight-ink);
   font-family: var(--font-label);
   font-weight: 700;
-  font-size: 0.65rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.05em;
-  margin-right: 2px;
+  margin-right: 4px;
 }
 
 .popover-fade-enter-active,

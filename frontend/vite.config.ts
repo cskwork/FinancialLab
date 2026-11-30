@@ -49,6 +49,10 @@ if (typeof crypto.hash !== 'function') {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue()],
+  define: {
+    // vue-i18n이 메시지를 new Function으로 컴파일하지 않고 AST로 해석하게 한다: CSP에서 'unsafe-eval'을 뺄 수 있다
+    __INTLIFY_JIT_COMPILATION__: true
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))

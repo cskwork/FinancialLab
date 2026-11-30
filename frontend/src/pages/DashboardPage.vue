@@ -466,7 +466,7 @@ onMounted(() => {
 }
 
 .sample-notice {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-3);
   color: var(--ink-2);
   font-size: var(--text-sm);
 }
@@ -568,6 +568,10 @@ onMounted(() => {
 }
 
 .link-view-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-2);
   font-weight: 600;
 }
 

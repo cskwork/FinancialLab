@@ -32,6 +32,13 @@
   --highlight-ink: #1b221e;
   --focus: #1d4a94;
 
+  /* Boxed answer & backtest verdict surfaces (switched at :root, never per-component) */
+  --answer-bg: transparent;
+  --answer-border: var(--ink);
+  --answer-shadow: inset 0 -0.45em 0 var(--highlight);
+  --verdict-bg: linear-gradient(transparent 55%, var(--highlight) 55%, var(--highlight) 92%, transparent 92%);
+  --verdict-border: var(--ink);
+
   /* ========== Type ========== */
   --font-label: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   --font-figure: 'Azeret Mono', ui-monospace, 'SF Mono', Menlo, monospace;
@@ -63,7 +70,7 @@
   --space-16: 4rem;
   --space-20: 5rem;
 
-  --page-max: 1320px;
+  --page-max: 100%;
   --measure: 68ch;
 
   /* ========== Motion ========== */
@@ -158,8 +165,22 @@
     --highlight-ink: #0b2340;
     --focus: #ffe38a;
 
+    --answer-bg: var(--highlight);
+    --answer-border: var(--highlight);
+    --answer-shadow: none;
+    --verdict-bg: var(--highlight);
+    --verdict-border: var(--highlight);
+
     --series-invested: #8fb0d6;
     --color-warning-600: #ffe38a;
     --shadow-lg: 0 8px 24px -8px rgb(0 0 0 / 0.5);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --answer-bg: light-dark(transparent, #ffe38a);
+    --answer-border: light-dark(#1b221e, #ffe38a);
+    --verdict-border: light-dark(#1b221e, #ffe38a);
   }
 }

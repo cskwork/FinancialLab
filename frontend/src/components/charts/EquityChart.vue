@@ -324,7 +324,7 @@ onBeforeUnmount(() => observer?.disconnect())
 .tick-label {
   fill: var(--ink-2);
   font-family: var(--font-figure);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .line {

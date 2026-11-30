@@ -5,6 +5,9 @@
 
 import { z } from 'zod'
 
+// CSP에 'unsafe-eval'이 없으므로 Zod의 new Function 기반 JIT 검증기를 끈다 (검증 결과는 같고, 위반 보고가 생기지 않는다)
+z.config({ jitless: true })
+
 // ========== Common Schemas ==========
 
 export const ApiErrorSchema = z.object({

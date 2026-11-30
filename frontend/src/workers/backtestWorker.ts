@@ -92,7 +92,7 @@ function runBacktest(params: BacktestParams): BacktestResult {
   const { candles, initialCapital, dcaAmount, dcaInterval } = params
 
   // Dates define the schedule; sort a copy so the caller's rows stay unchanged.
-  const orderedCandles = [...candles].sort((a, b) => a.date.localeCompare(b.date))
+  const orderedCandles = candles.toSorted((a, b) => a.date.localeCompare(b.date))
 
   // DCA 전략
   const dcaResult = simulateDCA(orderedCandles, dcaAmount, dcaInterval)

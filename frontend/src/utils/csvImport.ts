@@ -157,7 +157,7 @@ export function toImportRequests(
  * 같은 시각의 행은 파일 순서를 유지한다 (Array.prototype.sort는 안정 정렬).
  */
 export function orderForImport(requests: CreateTransactionRequest[]): CreateTransactionRequest[] {
-  return [...requests].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
+  return requests.toSorted((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
 }
 
 /**

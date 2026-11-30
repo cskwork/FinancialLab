@@ -32,9 +32,9 @@ export function buildEquityCurves(
   dcaTrades: TradePoint[],
   lumpTrades: TradePoint[]
 ): EquityPoint[] {
-  const sortedCandles = [...candles].sort((a, b) => a.date.localeCompare(b.date))
-  const dca = [...dcaTrades].sort((a, b) => a.date.localeCompare(b.date))
-  const lump = [...lumpTrades].sort((a, b) => a.date.localeCompare(b.date))
+  const sortedCandles = candles.toSorted((a, b) => a.date.localeCompare(b.date))
+  const dca = dcaTrades.toSorted((a, b) => a.date.localeCompare(b.date))
+  const lump = lumpTrades.toSorted((a, b) => a.date.localeCompare(b.date))
 
   let dcaIdx = 0
   let lumpIdx = 0

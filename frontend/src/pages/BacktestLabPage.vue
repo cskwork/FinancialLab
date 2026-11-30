@@ -480,14 +480,14 @@ onMounted(() => {
   max-width: 100%;
   margin: var(--space-2) 0 var(--space-6);
   padding: var(--space-3) var(--space-5);
-  background: linear-gradient(transparent 55%, var(--highlight) 55%, var(--highlight) 92%, transparent 92%);
+  background: var(--verdict-bg);
 }
 
 .verdict::after {
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--verdict-border);
   pointer-events: none;
   animation: box-draw 700ms var(--ease-out) 700ms both;
 }
@@ -498,16 +498,6 @@ onMounted(() => {
   }
   to {
     clip-path: inset(0 0 0 0);
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .verdict {
-    background: var(--highlight);
-  }
-
-  .verdict::after {
-    border-color: var(--highlight);
   }
 }
 

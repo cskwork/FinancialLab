@@ -53,7 +53,7 @@ export class FifoCalculator {
    */
   processBuy(transactions: Transaction[]): Map<string, Holding> {
     // 시간순 정렬
-    const sorted = [...transactions].sort(
+    const sorted = transactions.toSorted(
       (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
     )
 

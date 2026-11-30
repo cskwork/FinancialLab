@@ -315,6 +315,10 @@ onBeforeUnmount(() => {
 .appendix-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
   color: var(--binding-muted);
   font-size: var(--text-base);
   text-decoration: none;
