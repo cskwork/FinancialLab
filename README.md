@@ -10,7 +10,7 @@
 
 ## 해결하는 문제
 
-FIFO 원가, 샤프 비율, 적립식(DCA) 대 일시불 비교는 개념은 단순하지만 직접 숫자를 넣어 보기 어렵습니다. FinLab은 샘플 포트폴리오(AAPL·SPY, 거래 10건)에서 거래를 추가·삭제하거나 CSV로 가져와 결과가 어떻게 바뀌는지 보여 줍니다. 서버 쪽에서는 동시에 들어온 매도 두 건이 같은 주식을 이중으로 팔지 못하게 원장 불변식을 PostgreSQL 잠금으로 지키는 것이 핵심 문제입니다.
+FIFO 원가, 샤프 비율, 적립식(DCA) 대 일시불 비교는 개념은 단순하지만 직접 숫자를 넣어 보기 어렵습니다. FinLab은 샘플 포트폴리오(AAPL·SPY, 거래 10건)에서 거래를 추가·삭제하거나 CSV로 가져오면 평가액·취득 원가 차트, 실현·미실현 손익, 매도마다 쓰인 FIFO 로트가 어떻게 바뀌는지 보여 줍니다. 백테스트는 적립식과 일시 매수에 같은 시작 자금을 주고 최종 가치를 비교합니다. 서버 쪽에서는 동시에 들어온 매도 두 건이 같은 주식을 이중으로 팔지 못하게 원장 불변식을 PostgreSQL 잠금으로 지키는 것이 핵심 문제입니다.
 
 ## 아키텍처
 
@@ -100,7 +100,7 @@ npm run build        # vue-tsc 타입 검사 + vite build
 |------|------|------|
 | 백엔드 | `cd backend && ./mvnw -B clean verify` | **225 통과** (Surefire XML 34개) |
 | 백엔드 커버리지 | JaCoCo (`backend/target/site/jacoco/`) | 전체 라인 **98.87%** (790/799), 분기 89.85% (301/335); application+domain 라인 **99.59%** (485/487) |
-| 프론트엔드 | `cd frontend && npm test -- --run` | **183 통과**, 테스트 파일 17개 |
+| 프론트엔드 | `cd frontend && npm test -- --run` | **219 통과**, 테스트 파일 23개 (2026-12-23) |
 | 계약 (실제 응답) | `FINLAB_CONTRACT_ACTUAL_DIR=../backend/target/contract-actual npm test -- --run src/services/api/contract.spec.ts` | **38 통과** (예시 18 + 실제 응답 18 + 누락 검사 2) |
 
 백엔드 225개의 계층별 내역:
@@ -116,7 +116,7 @@ npm run build        # vue-tsc 타입 검사 + vite build
 | persistence | 6 | SQL 필터 |
 | config | 3 | `FinLabProperties`, JWT 속성 검증 |
 
-출처: 백엔드 수치는 [backend/docs/verification-2026-10-28.md](backend/docs/verification-2026-10-28.md)와 `backend/target/surefire-reports`, `backend/target/site/jacoco/index.html`, 프론트엔드 183개는 2026-10-28 `npm test -- --run` 직접 실행 결과입니다. Docker/Testcontainers로 돌리는 테스트는 0개입니다. 실행 중인 서버에 대한 HTTP 스모크 기록은 [backend/docs/smoke-2026-10-28.txt](backend/docs/smoke-2026-10-28.txt)에 있습니다.
+출처: 백엔드 수치는 [backend/docs/verification-2026-10-28.md](backend/docs/verification-2026-10-28.md)와 `backend/target/surefire-reports`, `backend/target/site/jacoco/index.html`, 프론트엔드 219개는 2026-12-23 `npm test -- --run` 직접 실행 결과입니다. Docker/Testcontainers로 돌리는 테스트는 0개입니다. 실행 중인 서버에 대한 HTTP 스모크 기록은 [backend/docs/smoke-2026-10-28.txt](backend/docs/smoke-2026-10-28.txt)에 있습니다.
 
 CI(`.github/workflows/ci.yml`)는 PR과 `main` push마다 프론트엔드 빌드·테스트와 백엔드 `verify` + 실제 응답 계약 검사를 실행합니다. 백엔드 CI 잡은 아직 GitHub에서 실행된 적이 없습니다(로컬에서만 확인).
 
@@ -129,6 +129,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main` push마다 프론트엔드 빌드
 - **Vue 클라이언트는 `Idempotency-Key`를 보내지 않습니다.** 멱등성은 curl·스모크 같은 API 호출자만 씁니다.
 - 한 포트폴리오의 쓰기는 직렬화되고, 쓰기마다 원장 전체를 재생합니다(원장 길이에 선형). 거래 목록은 최신순 기본 1000행 상한이며 `X-Total-Count`로 전체 일치 행 수를 알립니다. 커서는 없습니다.
 - 지표는 mock과 같은 의미를 유지합니다: 현재 시가 가중치, 현금 0, `pnlYTD`는 올해가 아니라 전체 샘플 기간 복리입니다.
+- 대시보드의 성과 차트는 브라우저가 거래 목록과 번들 샘플 종가로 계산합니다. live 모드에서 거래가 목록 상한(기본 1000행)을 넘어 보유 수량과 맞지 않으면 차트를 표시하지 않습니다.
 - 백테스트는 live 모드에서도 브라우저 워커가 IndexedDB 샘플 캔들로 계산하며, 수수료·슬리피지를 모델링하지 않습니다.
 
 ## 문서
@@ -150,5 +151,5 @@ MIT. [LICENSE](LICENSE)를 참고하세요.
 
 ## 사용한 오픈소스
 
-프론트엔드: Vue, Vite, Pinia, Dexie.js, Chart.js, Zod, decimal.js, PapaParse, vue-i18n.
+프론트엔드: Vue, Vite, Pinia, Dexie.js, Zod, decimal.js, PapaParse, vue-i18n.
 백엔드: Spring Boot, Spring Security (OAuth2 Resource Server), Spring Data JPA, Flyway, PostgreSQL JDBC, springdoc-openapi, Zonky embedded PostgreSQL, ArchUnit, JaCoCo.

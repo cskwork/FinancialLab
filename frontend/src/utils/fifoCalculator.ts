@@ -36,13 +36,38 @@ export interface SaleResult {
   realizedPnL: number
 }
 
+/** 매도 한 건이 소진한 매수 로트의 일부 */
+export interface LotMatch {
+  purchaseDate: Date
+  qty: number
+  unitCost: number
+}
+
+/** 매도 내역과 그 원가를 만든 로트 (FIFO 풀이 표시용) */
+export interface SaleRecord extends SaleResult {
+  soldAt: Date
+  matches: LotMatch[]
+}
+
+/**
+ * 원장 순서: 시각, 같은 시각이면 기록 순서(ID). 백엔드 FifoLedger와 같은 규칙이다.
+ * 아직 저장하지 않아 ID가 없는 거래는 같은 시각의 거래 중 마지막으로 본다.
+ */
+export function compareLedgerOrder(a: Transaction, b: Transaction): number {
+  const byTime = a.timestamp.getTime() - b.timestamp.getTime()
+  if (byTime !== 0) return byTime
+  const idA = a.id ?? Number.MAX_SAFE_INTEGER
+  const idB = b.id ?? Number.MAX_SAFE_INTEGER
+  return idA - idB
+}
+
 /**
  * FIFO 계산기
  */
 export class FifoCalculator {
   // symbol -> Holding 매핑
   private holdings: Map<string, Holding>
-  private sales: SaleResult[] = []
+  private sales: SaleRecord[] = []
 
   constructor() {
     this.holdings = new Map()
@@ -52,24 +77,24 @@ export class FifoCalculator {
    * 거래 목록을 처리하여 현재 holdings 계산
    */
   processBuy(transactions: Transaction[]): Map<string, Holding> {
-    // 시간순 정렬
-    const sorted = transactions.toSorted(
-      (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
-    )
+    const sorted = transactions.toSorted(compareLedgerOrder)
 
     this.holdings.clear()
     this.sales = []
 
-    for (const tx of sorted) {
-      if (tx.type === 'BUY') {
-        this.addBuyTransaction(tx)
-      } else if (tx.type === 'SELL') {
-        this.sales.push(this.addSellTransaction(tx))
-      }
-      // DEPOSIT/WITHDRAW는 holdings에 영향 없음
-    }
+    for (const tx of sorted) this.apply(tx)
 
     return this.holdings
+  }
+
+  /** 원장 순서로 정렬된 거래를 한 건씩 반영한다 (날짜별 평가에 사용) */
+  apply(tx: Transaction): void {
+    if (tx.type === 'BUY') {
+      this.addBuyTransaction(tx)
+    } else if (tx.type === 'SELL') {
+      this.sales.push(this.addSellTransaction(tx))
+    }
+    // DEPOSIT/WITHDRAW는 holdings에 영향 없음
   }
 
   /**
@@ -111,7 +136,7 @@ export class FifoCalculator {
   /**
    * 매도 거래 추가
    */
-  private addSellTransaction(tx: Transaction): SaleResult {
+  private addSellTransaction(tx: Transaction): SaleRecord {
     if (!tx.symbol || tx.qty === undefined || tx.price === undefined) {
       throw new Error('SELL 거래는 symbol, qty, price가 필수입니다')
     }
@@ -130,12 +155,19 @@ export class FifoCalculator {
     let totalCostBasis = new Decimal(0)
 
     const lotsToRemove: number[] = []
+    const matches: LotMatch[] = []
 
     for (let i = 0; i < holding.lots.length; i++) {
       if (remainingQty.lte(0)) break
 
       const lot = holding.lots[i]
       if (!lot) continue // TypeScript guard
+
+      matches.push({
+        purchaseDate: lot.purchaseDate,
+        qty: Decimal.min(lot.qty, remainingQty).toNumber(),
+        unitCost: lot.price.toNumber()
+      })
 
       if (lot.qty.lte(remainingQty)) {
         // 로트 전체 매도
@@ -179,7 +211,9 @@ export class FifoCalculator {
       qtyBuy: sellQty.toNumber(),
       proceeds: proceeds.toNumber(),
       costBasis: totalCostBasis.toNumber(),
-      realizedPnL: realizedPnL.toNumber()
+      realizedPnL: realizedPnL.toNumber(),
+      soldAt: tx.timestamp,
+      matches
     }
   }
 
@@ -207,7 +241,14 @@ export class FifoCalculator {
 
   /** Realized FIFO sales from the most recent ledger replay. */
   getSales(): SaleResult[] {
-    return this.sales.map((sale) => ({ ...sale }))
+    return this.sales.map(({ symbol, qtyBuy, proceeds, costBasis, realizedPnL }) => ({
+      symbol, qtyBuy, proceeds, costBasis, realizedPnL
+    }))
+  }
+
+  /** 매도별 소진 로트를 포함한 상세 내역 */
+  getSaleRecords(): SaleRecord[] {
+    return [...this.sales]
   }
 
   /** 현재 holdings 조회 */

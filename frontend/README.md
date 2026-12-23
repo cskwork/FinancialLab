@@ -57,7 +57,7 @@ npm run coverage
 frontend/
 ├── public/
 │   └── data/
-│       ├── ohlcv/               # 샘플 시장 데이터 (AAPL, SPY)
+│       ├── ohlcv/               # 샘플 시장 데이터 (AAPL, MSFT, NVDA, QQQ, SPY)
 │       └── seeds/               # 샘플 거래 데이터
 ├── src/
 │   ├── app/
@@ -112,7 +112,6 @@ frontend/
 
 ### 시각화 & 유틸
 
-- **Chart.js 4.5** - 포트폴리오 차트
 - **PapaParse 5.5** - CSV 파싱 (거래 내역 import)
 
 ### 개발 도구
@@ -127,7 +126,7 @@ frontend/
 - ✅ **Phase 2** – Auth/Portfolio/Transaction 플로우와 CSV import, Goals & Plans UI 구성
 - ✅ **Phase 3** – Web Worker 기반 DCA 백테스트·리스크 메트릭, API Playground 구축
 - ✅ **Phase 4** – `/docs` 허브, OpenAPI 스펙, CI 산출물 placeholder 제공
-- 🚧 **Phase 5** – 라이트하우스 튜닝 및 Chart.js 기반 대시보드 고도화 예정
+- 🚧 **Phase 5** – 라이트하우스 튜닝 예정
 - [ ] Swagger UI 통합 (API Playground)
 - [ ] 백엔드 모드 토글 (mock ↔ live)
 - [ ] 에러 바운더리 및 토스트 시스템

@@ -13,6 +13,7 @@
             </option>
           </select>
         </div>
+        <PortfolioManager @change="handleManagedChange" />
       </template>
     </TitleBlock>
 
@@ -35,7 +36,10 @@
     </EmptySheet>
 
     <div v-else class="dashboard-content">
-      <p class="sample-notice">{{ t('dashboard.sampleNotice') }}</p>
+      <p class="sample-notice">
+        {{ t('dashboard.sampleNotice') }}
+        <template v-if="pricedThrough">{{ t('dashboard.pricedThrough', { date: formatSessionDay(pricedThrough, locale) }) }}</template>
+      </p>
       <p v-if="sampleAutoSelected" class="sample-notice" role="status">{{ t('dashboard.sampleAutoSelected') }}</p>
 
       <div v-if="loadError" class="load-error" role="alert">
@@ -70,77 +74,13 @@
       </EmptySheet>
 
       <template v-else>
-        <aside class="beginner-banner" role="note">
-          <p>{{ t('dashboard.beginnerNotice') }}</p>
-        </aside>
+        <PerformanceOverview
+          :report="analyticsStore.performance"
+          :status="analyticsStore.error ? 'failed' : analyticsStore.performanceStatus"
+          :total-value="analyticsStore.error ? null : holdingsValue"
+        />
 
         <div class="dash-grid">
-          <!-- Summary: the working, with the answer boxed -->
-          <section class="block summary-section" aria-labelledby="summary-heading">
-            <div class="block-head">
-              <h2 id="summary-heading">{{ t('dashboard.summary') }}</h2>
-            </div>
-            <div class="total">
-              <span class="label">
-                {{ t('dashboard.totalValue') }}
-                <HelpTooltip :text="t('terms.marketValue')" :term="t('dashboard.totalValue')" />
-              </span>
-              <span class="total-value fig">
-                <span class="answer">{{ portfolioMetrics ? formatUsd(portfolioMetrics.totalValue, locale) : '--' }}</span>
-              </span>
-            </div>
-            <dl class="calc">
-              <div class="calc-row">
-                <dt>
-                  {{ t('dashboard.dailyPnL') }}
-                  <HelpTooltip :text="t('terms.dailyPnL')" :term="t('dashboard.dailyPnL')" />
-                </dt>
-                <dd
-                  class="fig"
-                  :class="{ positive: (portfolioMetrics?.pnlDaily ?? 0) > 0, negative: (portfolioMetrics?.pnlDaily ?? 0) < 0 }"
-                >
-                  {{ portfolioMetrics ? formatSignedUsd(portfolioMetrics.pnlDaily, locale) : '--' }}
-                </dd>
-              </div>
-              <div class="calc-row">
-                <dt>
-                  {{ t('dashboard.sharpeRatio') }}
-                  <HelpTooltip :text="t('terms.sharpe')" :term="t('dashboard.sharpeRatio')" :tip="t('terms.sharpeTip')" />
-                </dt>
-                <dd class="fig">
-                  {{ portfolioMetrics ? formatNumber(portfolioMetrics.sharpe, locale) : '--' }}
-                  <span v-if="portfolioMetrics && getSharpeBadge(portfolioMetrics.sharpe)" :class="['badge-status', getSharpeBadge(portfolioMetrics.sharpe)!.class]">
-                    {{ getSharpeBadge(portfolioMetrics.sharpe)!.label }}
-                  </span>
-                </dd>
-              </div>
-              <div class="calc-row">
-                <dt>
-                  {{ t('dashboard.volatility') }}
-                  <HelpTooltip :text="t('terms.volatility')" :term="t('dashboard.volatility')" :tip="t('terms.volatilityTip')" />
-                </dt>
-                <dd class="fig">
-                  {{ portfolioMetrics ? `${formatNumber(portfolioMetrics.volatility, locale)}%` : '--' }}
-                  <span v-if="portfolioMetrics && getVolatilityBadge(portfolioMetrics.volatility)" :class="['badge-status', getVolatilityBadge(portfolioMetrics.volatility)!.class]">
-                    {{ getVolatilityBadge(portfolioMetrics.volatility)!.label }}
-                  </span>
-                </dd>
-              </div>
-              <div class="calc-row">
-                <dt>{{ t('dashboard.totalHoldings') }}</dt>
-                <dd class="fig">{{ holdingsCount }}</dd>
-              </div>
-              <div class="calc-row">
-                <dt>{{ t('dashboard.totalTransactions') }}</dt>
-                <dd class="fig">{{ transactionStore.transactions.length }}</dd>
-              </div>
-              <div class="calc-row">
-                <dt>{{ t('dashboard.baseCurrency') }}</dt>
-                <dd class="fig">{{ portfolioStore.currentPortfolio?.baseCurrency }}</dd>
-              </div>
-            </dl>
-          </section>
-
           <!-- Holdings ledger -->
           <section class="block holdings-section" aria-labelledby="holdings-heading">
             <div class="block-head">
@@ -148,82 +88,125 @@
                 {{ t('dashboard.currentHoldings') }}
                 <HelpTooltip :text="t('terms.fifo')" term="FIFO" :tip="t('terms.fifoTip')" />
               </h2>
+              <p>{{ t('dashboard.ledgerCounts', { holdings: holdings.length, transactions: transactionStore.transactions.length }) }}</p>
             </div>
             <EmptySheet v-if="holdings.length === 0" compact>{{ t('dashboard.noHoldings') }}</EmptySheet>
-            <p v-if="holdings.length" class="table-hint">{{ t('dashboard.tableHint') }}</p>
-            <div
-              v-if="holdings.length"
-              class="ledger-scroll"
-              tabindex="0"
-              role="region"
-              :aria-label="t('dashboard.currentHoldings')"
-            >
-              <table class="holdings-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t('dashboard.symbol') }}</th>
-                    <th scope="col" class="num">{{ t('dashboard.shares') }}</th>
-                    <th scope="col" class="num">
-                      {{ t('dashboard.avgCost') }}
-                      <HelpTooltip :text="t('terms.avgCost')" :term="t('dashboard.avgCost')" />
-                    </th>
-                    <th scope="col" class="num">
-                      {{ t('dashboard.marketValue') }}
-                      <HelpTooltip :text="t('terms.marketValue')" :term="t('dashboard.marketValue')" />
-                    </th>
-                    <th scope="col" class="num">
-                      {{ t('dashboard.weight') }}
-                      <HelpTooltip :text="t('terms.weight')" :term="t('dashboard.weight')" />
-                    </th>
-                    <th scope="col" class="num">
-                      {{ t('dashboard.unrealizedPnL') }}
-                      <HelpTooltip :text="t('terms.unrealizedPnL')" :term="t('dashboard.unrealizedPnL')" />
-                    </th>
-                    <th scope="col">{{ t('dashboard.updated') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="holding in holdings" :key="holding.symbol">
-                    <th scope="row" class="symbol">{{ holding.symbol }}</th>
-                    <td :data-label="t('dashboard.shares')" class="num">{{ formatNumber(holding.shares, locale) }}</td>
-                    <td :data-label="t('dashboard.avgCost')" class="num">{{ formatUsd(holding.avgCost, locale) }}</td>
-                    <td :data-label="t('dashboard.marketValue')" class="num">{{ formatUsd(holding.marketValue, locale) }}</td>
-                    <td :data-label="t('dashboard.weight')" class="num">
-                      <span class="weight">
-                        <span class="weight-bar" :style="{ width: `${weightOf(holding.marketValue)}%` }"></span>
-                        {{ formatNumber(weightOf(holding.marketValue), locale, 1) }}%
-                      </span>
-                    </td>
-                    <td :data-label="t('dashboard.unrealizedPnL')" class="num" :class="{ positive: holding.unrealizedPnL >= 0, negative: holding.unrealizedPnL < 0 }">
-                      {{ formatSignedUsd(holding.unrealizedPnL, locale) }}
-                    </td>
-                    <td :data-label="t('dashboard.updated')" class="updated">{{ formatDateTime(holding.lastUpdated, locale) }}</td>
-                  </tr>
-                </tbody>
-              </table>
+            <template v-else>
+              <p class="table-hint">{{ t('dashboard.tableHint') }}</p>
+              <div class="ledger-scroll" tabindex="0" role="region" :aria-label="t('dashboard.currentHoldings')">
+                <table class="holdings-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ t('dashboard.symbol') }}</th>
+                      <th scope="col" class="num">{{ t('dashboard.shares') }}</th>
+                      <th scope="col" class="num">
+                        {{ t('dashboard.avgCost') }}
+                        <HelpTooltip :text="t('terms.avgCost')" :term="t('dashboard.avgCost')" />
+                      </th>
+                      <th scope="col" class="num">{{ t('dashboard.lastPrice') }}</th>
+                      <th scope="col" class="num">{{ t('dashboard.marketValue') }}</th>
+                      <th scope="col" class="num">{{ t('dashboard.weight') }}</th>
+                      <th scope="col" class="num">{{ t('dashboard.unrealizedPnL') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="holding in holdings" :key="holding.symbol">
+                      <th scope="row" class="symbol">{{ holding.symbol }}</th>
+                      <td :data-label="t('dashboard.shares')" class="num">{{ formatShares(holding.shares, locale) }}</td>
+                      <td :data-label="t('dashboard.avgCost')" class="num">{{ formatUsd(holding.avgCost, locale) }}</td>
+                      <td :data-label="t('dashboard.lastPrice')" class="num">
+                        <span v-if="isValuedAtCost(holding.symbol)" class="at-cost">{{ t('dashboard.valuedAtCost') }}</span>
+                        <template v-else>{{ formatUsd(holding.marketValue / holding.shares, locale) }}</template>
+                      </td>
+                      <td :data-label="t('dashboard.marketValue')" class="num">{{ formatUsd(holding.marketValue, locale) }}</td>
+                      <td :data-label="t('dashboard.weight')" class="num">
+                        <span class="weight">
+                          <span class="weight-bar" :style="{ width: `${weightOf(holding.marketValue)}%` }"></span>
+                          {{ formatNumber(weightOf(holding.marketValue), locale, 1) }}%
+                        </span>
+                      </td>
+                      <td :data-label="t('dashboard.unrealizedPnL')" class="num" :class="{ negative: holding.unrealizedPnL < 0 }">
+                        {{ formatSignedUsd(holding.unrealizedPnL, locale) }}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </template>
+          </section>
+
+          <!-- Risk -->
+          <section class="block risk-section" aria-labelledby="risk-heading">
+            <div class="block-head">
+              <h2 id="risk-heading">{{ t('dashboard.riskHeading') }}</h2>
             </div>
+            <p v-if="!portfolioMetrics" class="risk-note">{{ t('dashboard.riskUnavailable') }}</p>
+            <template v-else>
+              <dl class="calc">
+                <div class="calc-row">
+                  <dt>
+                    {{ t('dashboard.dailyPnL') }}
+                    <HelpTooltip :text="t('terms.dailyPnL')" :term="t('dashboard.dailyPnL')" />
+                  </dt>
+                  <dd class="fig" :class="{ negative: portfolioMetrics.pnlDaily < 0 }">
+                    {{ formatSignedUsd(portfolioMetrics.pnlDaily, locale) }}
+                  </dd>
+                </div>
+                <div class="calc-row">
+                  <dt>
+                    {{ t('dashboard.maxDrawdown') }}
+                    <HelpTooltip :text="t('terms.maxDrawdown')" :term="t('dashboard.maxDrawdown')" />
+                  </dt>
+                  <dd class="fig">{{ formatNumber(portfolioMetrics.maxDrawdown, locale) }}%</dd>
+                </div>
+                <div class="calc-row">
+                  <dt>
+                    {{ t('dashboard.volatility') }}
+                    <HelpTooltip :text="t('terms.volatility')" :term="t('dashboard.volatility')" :tip="t('terms.volatilityTip')" />
+                  </dt>
+                  <dd class="fig">
+                    <span v-if="volatilityBadge" class="badge-status" :class="volatilityBadge.class">{{ volatilityBadge.label }}</span>
+                    {{ formatNumber(portfolioMetrics.volatility, locale) }}%
+                  </dd>
+                </div>
+                <div class="calc-row">
+                  <dt>
+                    {{ t('dashboard.sharpeRatio') }}
+                    <HelpTooltip :text="t('terms.sharpe')" :term="t('dashboard.sharpeRatio')" :tip="t('terms.sharpeTip')" />
+                  </dt>
+                  <dd class="fig">
+                    {{ formatNumber(portfolioMetrics.sharpe, locale) }}
+                  </dd>
+                </div>
+              </dl>
+              <p class="risk-note">{{ t('dashboard.riskBasis') }}</p>
+            </template>
           </section>
         </div>
 
-        <!-- Recent transactions -->
-        <section class="block transactions-preview" aria-labelledby="recent-heading">
-          <div class="block-head">
-            <h2 id="recent-heading">{{ t('dashboard.recentTransactions') }}</h2>
-            <router-link to="/transactions" class="link-view-all">{{ t('dashboard.viewAll') }}</router-link>
-          </div>
-          <EmptySheet v-if="transactionStore.sortedTransactions.length === 0" compact>
-            {{ t('dashboard.noTransactions') }}
-          </EmptySheet>
-          <ol v-else class="tx-lines">
-            <li v-for="tx in recentTransactions" :key="tx.id" class="tx-line">
-              <span class="tx-type" :class="`tx-${tx.type.toLowerCase()}`">{{ transactionTypeLabel(tx.type) }}</span>
-              <span class="tx-symbol">{{ tx.symbol ?? '—' }}</span>
-              <span class="tx-qty fig">{{ tx.qty ? `${tx.qty} ${t('dashboard.sharesUnit')}` : '' }}</span>
-              <span class="tx-price fig">{{ tx.price ? formatUsd(tx.price, locale) : '' }}</span>
-              <span class="tx-date fig">{{ formatDateTime(tx.timestamp, locale) }}</span>
-            </li>
-          </ol>
-        </section>
+        <div class="dash-grid dash-grid--activity">
+          <RealizedSales :sales="analyticsStore.performance?.sales ?? []" />
+
+          <!-- Recent transactions -->
+          <section class="block transactions-preview" aria-labelledby="recent-heading">
+            <div class="block-head">
+              <h2 id="recent-heading">{{ t('dashboard.recentTransactions') }}</h2>
+              <router-link to="/transactions" class="link-view-all">{{ t('dashboard.viewAll') }}</router-link>
+            </div>
+            <EmptySheet v-if="transactionStore.sortedTransactions.length === 0" compact>
+              {{ t('dashboard.noTransactions') }}
+            </EmptySheet>
+            <ol v-else class="tx-lines">
+              <li v-for="tx in recentTransactions" :key="tx.id" class="tx-line">
+                <span class="tx-type" :class="`tx-${tx.type.toLowerCase()}`">{{ transactionTypeLabel(tx.type) }}</span>
+                <span class="tx-symbol">{{ tx.symbol ?? '—' }}</span>
+                <span class="tx-qty fig">{{ tx.qty ? `${tx.qty} ${t('dashboard.sharesUnit')}` : '' }}</span>
+                <span class="tx-price fig">{{ tx.price ? formatUsd(tx.price, locale) : '' }}</span>
+                <span class="tx-date fig">{{ formatDateTime(tx.timestamp, locale) }}</span>
+              </li>
+            </ol>
+          </section>
+        </div>
       </template>
     </div>
   </div>
@@ -246,13 +229,16 @@ import { useGoalPlanStore } from '@/stores/goalPlanStore'
 import { useConfigStore } from '@/stores/configStore'
 import { DEMO_EMAIL, ensureDemoPortfolio } from '@/utils/seedLoader'
 import { logger } from '@/utils/logger'
-import { formatDateTime, formatNumber, formatSignedUsd, formatUsd } from '@/utils/localeFormat'
+import { formatDateTime, formatNumber, formatSessionDay, formatShares, formatSignedUsd, formatUsd } from '@/utils/localeFormat'
 import { failureMessage, transactionTypeLabel } from '@/utils/localizedMessages'
 import { useToast } from '@/composables/useToast'
 import TitleBlock from '@/components/pad/TitleBlock.vue'
 import EmptySheet from '@/components/pad/EmptySheet.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
+import PerformanceOverview from '@/components/dashboard/PerformanceOverview.vue'
+import RealizedSales from '@/components/dashboard/RealizedSales.vue'
+import PortfolioManager from '@/components/portfolio/PortfolioManager.vue'
 
 const router = useRouter()
 const { t, locale } = useI18n()
@@ -272,11 +258,21 @@ const sampleError = ref<{ key: string; detail?: string | null } | null>(null)
 const selectedPortfolioId = ref<number | null>(null)
 
 // Computed
-const holdingsCount = computed(() => analyticsStore.holdings.length)
-
 const holdings = computed(() => analyticsStore.holdings)
 
+const holdingsValue = computed(() => holdings.value.reduce((sum, holding) => sum + holding.marketValue, 0))
+
 const portfolioMetrics = computed(() => analyticsStore.metrics)
+
+// 평가에 쓰인 마지막 샘플 종가 날짜
+const pricedThrough = computed(() =>
+  [...(analyticsStore.performance?.lastCloses.values() ?? [])].map((close) => close.date).sort().at(-1)
+)
+
+// 샘플 시세가 없는 종목은 취득 원가로 평가된다. 시장 가격처럼 보이지 않도록 표시한다.
+function isValuedAtCost(symbol: string): boolean {
+  return !!analyticsStore.performance && !analyticsStore.performance.lastCloses.has(symbol)
+}
 
 const recentTransactions = computed(() => {
   return transactionStore.sortedTransactions.slice(0, 5)
@@ -288,32 +284,20 @@ const isEmptyPortfolio = computed(
   () => !!portfolioStore.currentPortfolio && !transactionStore.error && transactionStore.transactions.length === 0
 )
 
-// 입금만 있는 등 보유 종목이 없으면 수익률 계열도 없다: metricsWorker의 'No returns data'는 오류가 아니라 빈 상태
-const NO_RETURNS_ERROR = 'No returns data'
-const analyticsError = computed(() =>
-  holdings.value.length === 0 && analyticsStore.error === NO_RETURNS_ERROR ? null : analyticsStore.error
-)
-
 // 스토어 오류는 저장된 원문을 두고 표시할 때만 현재 언어로 바꾼다
 const loadError = computed(() => {
   if (sampleError.value) return failureMessage(sampleError.value.key, sampleError.value.detail)
-  const storeError = portfolioStore.error || transactionStore.error || analyticsError.value
+  const storeError = portfolioStore.error || transactionStore.error || analyticsStore.error
   return storeError ? failureMessage('dashboard.loadFailed', storeError) : null
 })
 
-function getSharpeBadge(sharpe: number | undefined): { label: string; class: string } | null {
-  if (sharpe === undefined || Number.isNaN(sharpe)) return null
-  if (sharpe >= 2) return { label: t('badges.sharpeExcellent'), class: 'badge-status--good' }
-  if (sharpe >= 1) return { label: t('badges.sharpeGood'), class: 'badge-status--neutral' }
-  return { label: t('badges.sharpeFair'), class: 'badge-status--warn' }
-}
-
-function getVolatilityBadge(vol: number | undefined): { label: string; class: string } | null {
-  if (vol === undefined || Number.isNaN(vol)) return null
-  if (vol < 15) return { label: t('badges.volLow'), class: 'badge-status--good' }
-  if (vol <= 25) return { label: t('badges.volModerate'), class: 'badge-status--neutral' }
+const volatilityBadge = computed(() => {
+  const volatility = portfolioMetrics.value?.volatility
+  if (volatility === undefined || Number.isNaN(volatility)) return null
+  if (volatility < 15) return { label: t('badges.volLow'), class: 'badge-status--good' }
+  if (volatility <= 25) return { label: t('badges.volModerate'), class: 'badge-status--neutral' }
   return { label: t('badges.volHigh'), class: 'badge-status--warn' }
-}
+})
 
 // 선택한 포트폴리오의 거래와 지표 조회 (거래가 없으면 지표 계산을 건너뛴다)
 async function loadPortfolio(portfolioId: number) {
@@ -323,6 +307,8 @@ async function loadPortfolio(portfolioId: number) {
   analyticsStore.reset()
   if (transactionStore.transactions.length === 0) return
   await analyticsStore.fetchAnalytics(portfolioId)
+  if (selectedPortfolioId.value !== portfolioId || analyticsStore.error) return
+  await analyticsStore.computePerformance(transactionStore.transactions)
 }
 
 function selectPortfolioById(portfolioId: number): boolean {
@@ -334,7 +320,8 @@ function selectPortfolioById(portfolioId: number): boolean {
 
 // 데모 계정의 첫 화면이 빈 포트폴리오면 시드된 예시 포트폴리오를 '선택'만 한다 (기존 포트폴리오에 데이터를 채우지 않음)
 async function autoSelectSamplePortfolio() {
-  if (sampleAutoSelectChecked || !configStore.isMockMode || !isDemoAccount.value) return
+  // 사용자가 직접 고르거나 만든 빈 포트폴리오는 새로고침해도 그대로 둔다
+  if (sampleAutoSelectChecked || !configStore.isMockMode || !isDemoAccount.value || portfolioStore.hasSavedSelection()) return
   sampleAutoSelectChecked = true
   if (transactionStore.transactions.length > 0) return
 
@@ -382,6 +369,14 @@ async function handlePortfolioChange() {
     sampleAutoSelected.value = false
     await loadPortfolio(selectedPortfolioId.value)
   }
+}
+
+// 관리 창에서 만들기·선택·삭제로 현재 포트폴리오가 바뀐 경우
+async function handleManagedChange() {
+  sampleAutoSelected.value = false
+  sampleError.value = null
+  const current = portfolioStore.currentPortfolio
+  if (current) await loadPortfolio(current.id)
 }
 
 /**
@@ -439,8 +434,7 @@ async function createDemoPortfolio() {
 
 // 보유 비중 (%): 시장가치 / 총 가치
 function weightOf(marketValue: number): number {
-  const total = portfolioMetrics.value?.totalValue ?? 0
-  return total > 0 ? (marketValue / total) * 100 : 0
+  return holdingsValue.value > 0 ? (marketValue / holdingsValue.value) * 100 : 0
 }
 
 // 초기 로드
@@ -452,9 +446,13 @@ onMounted(() => {
 <style scoped>
 .dash-grid {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: var(--space-12);
-  align-items: start;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.dash-grid--activity {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 }
 
 .dash-grid .block + .block {
@@ -463,9 +461,11 @@ onMounted(() => {
 
 .portfolio-selector {
   min-width: 14rem;
+  max-width: 22rem;
 }
 
 .sample-notice {
+  max-width: none;
   margin-bottom: var(--space-3);
   color: var(--ink-2);
   font-size: var(--text-sm);
@@ -493,19 +493,6 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-}
-
-.total {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2) 0 var(--space-6);
-}
-
-.total-value {
-  font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
-  font-weight: 600;
-  line-height: 1.1;
 }
 
 .calc {
@@ -557,14 +544,16 @@ onMounted(() => {
   max-width: 100%;
 }
 
-.updated {
+.at-cost {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
   color: var(--ink-2);
-  font-size: var(--text-sm);
-  white-space: nowrap;
 }
 
-.transactions-preview {
-  margin-top: var(--space-16);
+.risk-note {
+  margin: var(--space-4) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
 }
 
 .link-view-all {
@@ -581,7 +570,7 @@ onMounted(() => {
 
 .tx-line {
   display: grid;
-  grid-template-columns: 7rem 5rem minmax(0, 1fr) 7rem 13rem;
+  grid-template-columns: 5.5rem 4rem minmax(0, 1fr) 6rem max-content;
   gap: var(--space-4);
   align-items: baseline;
   padding: var(--space-3) 0;
@@ -616,21 +605,23 @@ onMounted(() => {
 }
 
 .tx-date {
+  min-width: 13.5rem;
   color: var(--ink-2);
   font-size: var(--text-xs);
   text-align: right;
 }
 
 @media (max-width: 1080px) {
-  .dash-grid {
+  .dash-grid,
+  .dash-grid--activity {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-12);
   }
 }
 
 @media (max-width: 720px) {
   .portfolio-selector {
     min-width: 0;
+    max-width: none;
     width: 100%;
   }
 
@@ -646,7 +637,7 @@ onMounted(() => {
   .tx-symbol { grid-area: symbol; }
   .tx-price { grid-area: price; }
   .tx-qty { grid-area: qty; text-align: left; }
-  .tx-date { grid-area: date; }
+  .tx-date { grid-area: date; min-width: 0; }
 }
 
 @media (max-width: 680px) {

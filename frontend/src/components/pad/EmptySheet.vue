@@ -43,8 +43,13 @@ withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
   padding: var(--space-6) 0;
 }
 
+.empty-body {
+  min-width: 0;
+}
+
 .empty-message {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-lg);
   color: var(--ink-2);
 }

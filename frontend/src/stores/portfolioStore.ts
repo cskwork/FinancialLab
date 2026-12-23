@@ -185,6 +185,17 @@ export const usePortfolioStore = defineStore('portfolio', () => {
   }
 
   /**
+   * 사용자가 고른 포트폴리오가 저장되어 있고 지금 그것을 보고 있는지
+   */
+  function hasSavedSelection(): boolean {
+    try {
+      return localStorage.getItem('selected_portfolio_id') === String(currentPortfolio.value?.id)
+    } catch {
+      return false
+    }
+  }
+
+  /**
    * 에러 클리어
    */
   function clearError() {
@@ -220,6 +231,7 @@ export const usePortfolioStore = defineStore('portfolio', () => {
     updatePortfolio,
     deletePortfolio,
     setCurrentPortfolio,
+    hasSavedSelection,
     clearError,
     reset
   }

@@ -4,16 +4,20 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import Decimal from 'decimal.js'
 import { apiClient } from '@/services/api'
 import type {
   HoldingResponse,
-  MetricSnapshotResponse
+  MetricSnapshotResponse,
+  TransactionResponse
 } from '@/services/api/schemas'
+import { logger } from '@/utils/logger'
 import { useAuthStore } from './authStore'
 import { useConfigStore } from './configStore'
-import { db } from '@/services/db/schema'
+import { candleRepository } from '@/services/db/repositories'
+import type { Transaction } from '@/services/db/schema'
+import { buildPerformance, matchesHoldings, type PerformanceReport } from '@/utils/portfolioPerformance'
 
 interface MetricsWorkerResult {
   sharpeRatio: number
@@ -34,7 +38,7 @@ async function buildWeightedReturns(holdings: HoldingResponse[]): Promise<number
   const returnsByDate = new Map<string, number>()
 
   for (const holding of holdings) {
-    const candles = await db.candles.where('symbol').equals(holding.symbol).sortBy('date')
+    const candles = await candleRepository.findBySymbol(holding.symbol)
     const weight = holding.marketValue / totalValue
 
     for (let i = 1; i < candles.length; i++) {
@@ -102,12 +106,18 @@ function composeMetricSnapshot(
   }
 }
 
+/** incomplete: 받은 거래 목록만으로는 보유 수량이 맞지 않아 성과를 계산하지 않은 상태 */
+export type PerformanceStatus = 'idle' | 'ready' | 'incomplete' | 'failed'
+
 export const useAnalyticsStore = defineStore('analytics', () => {
   const authStore = useAuthStore()
   const configStore = useConfigStore()
 
   const holdings = ref<HoldingResponse[]>([])
   const metrics = ref<MetricSnapshotResponse | null>(null)
+  const performance = shallowRef<PerformanceReport | null>(null)
+  const performanceStatus = ref<PerformanceStatus>('idle')
+  let performanceRun = 0
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
@@ -132,8 +142,10 @@ export const useAnalyticsStore = defineStore('analytics', () => {
 
       if (configStore.isMockMode) {
         const returns = await buildWeightedReturns(holdings.value)
-        const workerMetrics = await runMetricsWorker(returns)
-        metrics.value = composeMetricSnapshot(portfolioId, totalValue, returns, workerMetrics)
+        // 보유 종목이 없거나 샘플 시세가 없는 종목뿐이면 위험 지표를 계산할 자료가 없다 (오류가 아니다)
+        metrics.value = returns.length
+          ? composeMetricSnapshot(portfolioId, totalValue, returns, await runMetricsWorker(returns))
+          : null
       } else {
         const metricsResponse = await apiClient.getPortfolioMetrics(portfolioId, authStore.token)
         if (metricsResponse.success && metricsResponse.data) {
@@ -149,18 +161,49 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     }
   }
 
+  /** 원장과 샘플 종가로 날짜별 성과를 계산한다. fetchAnalytics로 보유 종목을 받은 뒤 호출한다. */
+  async function computePerformance(transactions: TransactionResponse[]) {
+    const run = ++performanceRun
+    performance.value = null
+    performanceStatus.value = 'idle'
+    const ledger: Transaction[] = transactions.map((tx) => ({ ...tx, timestamp: new Date(tx.timestamp) }))
+
+    try {
+      if (!matchesHoldings(ledger, holdings.value)) {
+        performanceStatus.value = 'incomplete'
+        return
+      }
+      const symbols = [...new Set(ledger.flatMap((tx) => tx.symbol ?? []))]
+      const closes = await Promise.all(
+        symbols.map(async (symbol) => [symbol, await candleRepository.findBySymbol(symbol)] as const)
+      )
+      if (run !== performanceRun) return // 그 사이 다른 포트폴리오를 선택했다
+      performance.value = buildPerformance(ledger, new Map(closes))
+      performanceStatus.value = 'ready'
+    } catch (err) {
+      logger.error('Failed to compute portfolio performance', err)
+      performanceStatus.value = 'failed'
+    }
+  }
+
   function reset() {
+    performanceRun += 1
     holdings.value = []
     metrics.value = null
+    performance.value = null
+    performanceStatus.value = 'idle'
     error.value = null
   }
 
   return {
     holdings,
     metrics,
+    performance,
+    performanceStatus,
     isLoading,
     error,
     fetchAnalytics,
+    computePerformance,
     reset
   }
 })

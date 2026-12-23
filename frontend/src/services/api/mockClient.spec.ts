@@ -83,6 +83,18 @@ describe('mockApiClient integrations', () => {
     expect(metrics.data).toMatchObject({ volatility: 0, sharpe: 0, maxDrawdown: 0 })
   })
 
+  it('keeps holdings computable when a buy and its sale share the same minute', async () => {
+    const { portfolioId } = await seedPortfolio()
+    const timestamp = '2024-02-01T15:00:00.000Z'
+    for (const type of ['BUY', 'SELL'] as const) {
+      const response = await mockApiClient.createTransaction({ portfolioId, type, symbol: 'MSFT', qty: 1, price: 50, fee: 0, timestamp })
+      expect(response.success).toBe(true)
+    }
+    const holdings = await mockApiClient.getHoldings(portfolioId)
+    expect(holdings.success).toBe(true)
+    expect(holdings.data?.map((holding) => holding.symbol)).toEqual(['AAPL'])
+  })
+
   it('rejects a SELL that exceeds held shares so holdings stay computable', async () => {
     const { portfolioId } = await seedPortfolio()
 
@@ -136,6 +148,39 @@ describe('mockApiClient integrations', () => {
     })
     expect(partial.success).toBe(true)
     expect((await mockApiClient.getHoldings(portfolioId)).data?.[0]?.shares).toBe(6)
+  })
+
+  // 이전 버전은 입력한 그대로 저장했으므로 브라우저에 소문자 심볼 행이 남아 있을 수 있다
+  it('sells and values a holding stored earlier with a lowercase symbol', async () => {
+    const { portfolioId } = await seedPortfolio()
+    await db.transactions.clear()
+    const trade = { portfolioId, price: 100, fee: 0 }
+    await db.transactions.add({ ...trade, type: 'BUY', symbol: 'aapl', qty: 10, timestamp: new Date('2024-01-01T15:00:00Z') })
+    await db.plans.add({ portfolioId, symbol: 'aapl', amountPerInterval: 50, interval: 'WEEKLY', startDate: new Date('2024-01-01'), isActive: true })
+
+    const sold = await mockApiClient.createTransaction({
+      ...trade, type: 'SELL', symbol: 'AAPL', qty: 4, timestamp: '2024-01-02T15:00:00.000Z'
+    })
+    expect(sold).toMatchObject({ success: true })
+    const soldAsTyped = await mockApiClient.createTransaction({
+      ...trade, type: 'SELL', symbol: 'aapl', qty: 1, timestamp: '2024-01-02T16:00:00.000Z'
+    })
+    expect(soldAsTyped.data?.symbol).toBe('AAPL')
+    const bought = await mockApiClient.createTransaction({
+      ...trade, type: 'BUY', symbol: 'aapl', qty: 1, timestamp: '2024-01-03T15:00:00.000Z'
+    })
+    expect(bought.data?.symbol).toBe('AAPL')
+
+    const holdings = await mockApiClient.getHoldings(portfolioId)
+    expect(holdings.data).toHaveLength(1)
+    expect(holdings.data?.[0]).toMatchObject({ symbol: 'AAPL', shares: 6, marketValue: 6 * 118 })
+    const listed = await mockApiClient.getTransactions(portfolioId)
+    expect(listed.data?.map((tx) => tx.symbol)).toEqual(['AAPL', 'AAPL', 'AAPL', 'AAPL'])
+    expect((await mockApiClient.getPlans(portfolioId)).data?.[0]?.symbol).toBe('AAPL')
+
+    // 저장된 소문자 매수도 이후 매도가 의존하면 지울 수 없다
+    const legacyId = listed.data!.at(-1)!.id
+    expect((await mockApiClient.deleteTransaction(legacyId)).success).toBe(false)
   })
 
   it('rejects deleting a BUY that a later SELL depends on and keeps the stored rows', async () => {

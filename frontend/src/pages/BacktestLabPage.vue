@@ -12,40 +12,16 @@
       </div>
       <div class="presets-grid">
         <button
+          v-for="preset in PRESETS"
+          :key="preset.symbol"
           type="button"
           class="preset-card"
-          @click="applyPreset('SPY', 'MONTHLY', 100, 1000)"
+          :disabled="isRunning || !symbols.includes(preset.symbol)"
+          @click="applyScenario(preset)"
         >
-          <div class="preset-header">
-            <span class="preset-tag">SPY</span>
-            <strong class="preset-title">{{ t('backtest.preset1Title') }}</strong>
-          </div>
-          <p class="preset-desc">{{ t('backtest.preset1Desc') }}</p>
-          <span class="preset-action">{{ t('backtest.presetApply') }} →</span>
-        </button>
-        <button
-          type="button"
-          class="preset-card"
-          @click="applyPreset('AAPL', 'WEEKLY', 50, 1000)"
-        >
-          <div class="preset-header">
-            <span class="preset-tag">AAPL</span>
-            <strong class="preset-title">{{ t('backtest.preset2Title') }}</strong>
-          </div>
-          <p class="preset-desc">{{ t('backtest.preset2Desc') }}</p>
-          <span class="preset-action">{{ t('backtest.presetApply') }} →</span>
-        </button>
-        <button
-          type="button"
-          class="preset-card"
-          @click="applyPreset('QQQ', 'MONTHLY', 150, 1500)"
-        >
-          <div class="preset-header">
-            <span class="preset-tag">QQQ</span>
-            <strong class="preset-title">{{ t('backtest.preset3Title') }}</strong>
-          </div>
-          <p class="preset-desc">{{ t('backtest.preset3Desc') }}</p>
-          <span class="preset-action">{{ t('backtest.presetApply') }} →</span>
+          <span class="preset-title">{{ t(`backtest.${preset.key}Title`) }}</span>
+          <span class="preset-desc">{{ t(`backtest.${preset.key}Desc`) }}</span>
+          <span class="preset-action">{{ t('backtest.presetApply') }}<ArrowRight aria-hidden="true" /></span>
         </button>
       </div>
     </section>
@@ -61,7 +37,7 @@
               {{ t('backtest.symbol') }}
               <HelpTooltip :text="t('terms.symbolSpy')" term="SPY" />
             </label>
-            <select id="bt-symbol" v-model="form.symbol" required @change="handleSymbolChange">
+            <select id="bt-symbol" v-model="form.symbol" required @change="resetDateRange">
               <option v-if="symbols.length === 0" value="" disabled>{{ t('backtest.loadingData') }}</option>
               <option v-for="symbol in symbols" :key="symbol" :value="symbol">{{ symbol }}</option>
             </select>
@@ -71,14 +47,21 @@
               {{ t('backtest.interval') }}
               <HelpTooltip :text="t('terms.dca')" :term="t('backtest.interval')" :tip="t('terms.dcaTip')" />
             </label>
-            <select id="bt-interval" v-model="form.dcaInterval" required>
+            <select id="bt-interval" v-model="form.interval" required>
               <option value="WEEKLY">{{ t('backtest.weekly') }}</option>
               <option value="MONTHLY">{{ t('backtest.monthly') }}</option>
             </select>
           </div>
           <div class="field">
             <label for="bt-start">{{ t('backtest.startDate') }}</label>
-            <input id="bt-start" v-model="form.startDate" type="date" required :aria-invalid="dateError" />
+            <input
+              id="bt-start"
+              v-model="form.startDate"
+              type="date"
+              required
+              :aria-invalid="hasError('dates')"
+              :aria-describedby="hasError('dates') ? 'bt-date-error' : undefined"
+            />
           </div>
           <div class="field">
             <label for="bt-end">{{ t('backtest.endDate') }}</label>
@@ -87,8 +70,8 @@
               v-model="form.endDate"
               type="date"
               required
-              :aria-invalid="dateError"
-              :aria-describedby="dateError ? 'bt-date-error' : undefined"
+              :aria-invalid="hasError('dates')"
+              :aria-describedby="hasError('dates') ? 'bt-date-error' : undefined"
             />
           </div>
           <div class="field">
@@ -96,18 +79,42 @@
               {{ t('backtest.initialCapital') }}
               <HelpTooltip :text="t('terms.initialCapital')" :term="t('backtest.initialCapital')" />
             </label>
-            <input id="bt-capital" v-model.number="form.initialCapital" type="number" min="100" step="100" required />
+            <input
+              id="bt-capital"
+              v-model.number="form.capital"
+              type="number"
+              inputmode="decimal"
+              min="0.01"
+              step="any"
+              required
+              :aria-invalid="hasError('capital')"
+              :aria-describedby="hasError('capital') ? 'bt-amount-error' : undefined"
+            />
           </div>
           <div class="field">
             <label for="bt-dca">
               {{ t('backtest.dcaAmount') }}
               <HelpTooltip :text="t('terms.dcaAmount')" :term="t('backtest.dcaAmount')" />
             </label>
-            <input id="bt-dca" v-model.number="form.dcaAmount" type="number" min="1" step="50" required />
+            <input
+              id="bt-dca"
+              v-model.number="form.dcaAmount"
+              type="number"
+              inputmode="decimal"
+              min="0.01"
+              step="any"
+              required
+              :aria-invalid="hasError('dcaAmount')"
+              :aria-describedby="hasError('dcaAmount') ? 'bt-amount-error' : undefined"
+            />
           </div>
-          <p v-if="dateError" id="bt-date-error" class="form-error" role="alert">
+          <p v-if="hasError('dates')" id="bt-date-error" class="form-error" role="alert">
             {{ t('backtest.dateError') }}
           </p>
+          <p v-if="hasError('capital') || hasError('dcaAmount')" id="bt-amount-error" class="form-error" role="alert">
+            {{ t('backtest.amountError', { max: formatUsd(MAX_BACKTEST_AMOUNT, locale, 0) }) }}
+          </p>
+          <p class="fair-note">{{ t('backtest.fairNote') }}</p>
           <div class="form-actions">
             <button class="btn btn--primary run-btn" type="submit" :disabled="isRunning || !canRun">
               <Play v-if="!isRunning" aria-hidden="true" />
@@ -119,91 +126,61 @@
         </form>
       </section>
 
-      <section class="block results" aria-labelledby="results-heading" aria-live="polite">
+      <section ref="resultsRef" class="block results" aria-labelledby="results-heading" :aria-busy="isRunning">
         <div class="block-head">
           <h2 id="results-heading">{{ t('backtest.results') }}</h2>
-          <p v-if="result">{{ form.symbol }} · {{ day(form.startDate) }} → {{ day(form.endDate) }}</p>
+          <p v-if="run">{{ run.scenario.symbol }} · {{ day(run.sessions[0]!) }} → {{ day(run.sessions.at(-1)!) }}</p>
         </div>
 
-        <template v-if="result">
-          <div class="verdict" :key="runId">
+        <LoadingSpinner v-if="isRunning" :message="t('backtest.running')" />
+
+        <template v-else-if="run">
+          <div class="verdict" role="status">
             <p class="verdict-line">
-              <strong>{{ result.comparison.lumpSumWins ? t('backtest.verdictLump') : t('backtest.verdictDca') }}</strong>
-              <span class="verdict-diff">
-                {{ t('backtest.difference') }} <span class="fig">{{ formatUsd(Math.abs(result.comparison.dcaDifference), locale) }}</span>
+              <strong>{{ verdict }}</strong>
+              <span v-if="run.result.comparison.winner !== 'TIE'" class="verdict-diff">
+                {{ t('backtest.difference') }}
+                <span class="fig">{{ formatUsd(Math.abs(run.result.comparison.dcaDifference), locale) }}</span>
               </span>
             </p>
           </div>
+          <p class="verdict-basis">
+            {{ t('backtest.verdictBasis', {
+              capital: formatUsd(run.scenario.capital, locale),
+              avg: formatUsd(run.result.dcaStrategy.avgCost, locale),
+              first: formatUsd(run.result.lumpSumStrategy.avgCost, locale)
+            }) }}
+            <template v-if="run.result.dcaStrategy.cashLeft >= 0.005">
+              {{ t('backtest.cashLeftNote', { cash: formatUsd(run.result.dcaStrategy.cashLeft, locale) }) }}
+            </template>
+          </p>
 
-          <aside class="beginner-insight-note" role="note">
-            <strong class="insight-title">{{ t('backtest.beginnerNoteTitle') }}</strong>
-            <p class="insight-text">
-              {{ result.comparison.lumpSumWins ? t('backtest.insightLumpSum') : t('backtest.insightDca') }}
-            </p>
-          </aside>
-
-          <div class="results-grid">
-            <div class="result-group" :class="{ winner: !result.comparison.lumpSumWins }">
-              <h3>
-                <i class="key key-dca" aria-hidden="true"></i>{{ t('backtest.dcaStrategy') }}
-                <HelpTooltip :text="t('terms.dca')" :term="t('backtest.dcaStrategy')" :tip="t('terms.dcaTip')" />
-                <Check v-if="!result.comparison.lumpSumWins" class="win-mark" aria-hidden="true" />
-              </h3>
-              <dl>
-                <div>
-                  <dt>{{ t('backtest.totalInvested') }}</dt>
-                  <dd class="fig">{{ formatUsd(result.dcaStrategy.totalInvested, locale) }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('backtest.finalValue') }}</dt>
-                  <dd class="fig">{{ formatUsd(result.dcaStrategy.finalValue, locale) }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('backtest.returnPct') }}</dt>
-                  <dd class="fig" :class="{ negative: result.dcaStrategy.returnPercentage < 0 }">
-                    {{ formatNumber(result.dcaStrategy.returnPercentage, locale) }}%
-                  </dd>
-                </div>
-              </dl>
-            </div>
-            <div class="result-group" :class="{ winner: result.comparison.lumpSumWins }">
-              <h3>
-                <i class="key key-lump" aria-hidden="true"></i>{{ t('backtest.lumpSum') }}
-                <HelpTooltip :text="t('terms.lumpSum')" :term="t('backtest.lumpSum')" :tip="t('terms.lumpSumTip')" />
-                <Check v-if="result.comparison.lumpSumWins" class="win-mark" aria-hidden="true" />
-              </h3>
-              <dl>
-                <div>
-                  <dt>{{ t('backtest.totalInvested') }}</dt>
-                  <dd class="fig">{{ formatUsd(result.lumpSumStrategy.totalInvested, locale) }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('backtest.finalValue') }}</dt>
-                  <dd class="fig">{{ formatUsd(result.lumpSumStrategy.finalValue, locale) }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('backtest.returnPct') }}</dt>
-                  <dd class="fig" :class="{ negative: result.lumpSumStrategy.returnPercentage < 0 }">
-                    {{ formatNumber(result.lumpSumStrategy.returnPercentage, locale) }}%
-                  </dd>
-                </div>
-              </dl>
-            </div>
+          <div class="ledger-scroll">
+            <table class="compare">
+              <thead>
+                <tr>
+                  <td></td>
+                  <th scope="col" class="num"><i class="key key-dca" aria-hidden="true"></i>{{ t('backtest.chartDca') }}</th>
+                  <th scope="col" class="num"><i class="key key-lump" aria-hidden="true"></i>{{ t('backtest.lumpSum') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in comparisonRows" :key="row.label" :class="{ 'row-total': row.total }">
+                  <th scope="row">{{ row.label }}</th>
+                  <td class="num">{{ row.format(run.result.dcaStrategy) }}</td>
+                  <td class="num">{{ row.format(run.result.lumpSumStrategy) }}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
-          <EquityChart
-            v-if="curve.length > 1"
-            :key="`chart-${runId}`"
-            class="curve"
-            :points="curve"
-            :caption="t('backtest.chartCaption')"
-          />
+          <SessionChart class="curve" :dates="run.sessions" :series="chartSeries" :label="t('backtest.chartLabel')">
+            <template #caption>{{ t('backtest.chartCaption') }}</template>
+          </SessionChart>
         </template>
 
-        <LoadingSpinner v-else-if="isRunning" :message="t('backtest.running')" />
-
         <EmptySheet v-else>
-          {{ t('backtest.empty') }}
+          {{ problem ?? t('backtest.empty') }}
         </EmptySheet>
       </section>
     </div>
@@ -211,200 +188,189 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, onMounted, computed } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { db } from '@/services/db/schema'
-import { Play, Check } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowRight, Play } from 'lucide-vue-next'
+import { candleRepository } from '@/services/db/repositories'
 import { useToast } from '@/composables/useToast'
 import TitleBlock from '@/components/pad/TitleBlock.vue'
 import EmptySheet from '@/components/pad/EmptySheet.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
-import EquityChart from '@/components/charts/EquityChart.vue'
-import { buildEquityCurves, type EquityPoint } from '@/utils/equityCurve'
-import { formatNumber, formatSessionDay, formatUsd } from '@/utils/localeFormat'
+import SessionChart, { type ChartSeries } from '@/components/charts/SessionChart.vue'
+import { MAX_BACKTEST_AMOUNT, purchaseDates, type BacktestParams, type BacktestResult, type StrategyResult } from '@/utils/backtest'
+import {
+  MIN_SESSIONS,
+  hasScenarioQuery,
+  invalidFields,
+  scenarioFromQuery,
+  scenarioToQuery,
+  type BacktestScenario,
+  type ScenarioField
+} from '@/utils/backtestScenario'
+import { formatNumber, formatSessionDay, formatShares, formatSignedPercent, formatUsd } from '@/utils/localeFormat'
 import { failureMessage } from '@/utils/localizedMessages'
+import { logger } from '@/utils/logger'
+import type { BacktestWorkerResponse } from '@/workers/backtestWorker'
 
-interface BacktestForm {
-  symbol: string
-  startDate: string
-  endDate: string
-  initialCapital: number
-  dcaAmount: number
-  dcaInterval: 'WEEKLY' | 'MONTHLY'
-}
+type ScenarioInput = Pick<BacktestScenario, 'symbol' | 'interval' | 'dcaAmount'> & Partial<BacktestScenario>
 
-interface StrategySummary {
-  totalInvested: number
-  finalValue: number
-  returnPercentage: number
-  trades?: { date: string; shares: number; cost: number }[]
-}
-
-interface BacktestResult {
-  dcaStrategy: StrategySummary
-  lumpSumStrategy: StrategySummary
-  comparison: {
-    dcaFinalValue: number
-    lumpSumFinalValue: number
-    dcaDifference: number
-    lumpSumWins: boolean
-  }
-}
+const PRESETS: Array<ScenarioInput & { key: string }> = [
+  { key: 'preset1', symbol: 'SPY', interval: 'MONTHLY', dcaAmount: 100 },
+  { key: 'preset2', symbol: 'AAPL', interval: 'WEEKLY', dcaAmount: 50 },
+  { key: 'preset3', symbol: 'QQQ', interval: 'MONTHLY', dcaAmount: 150 }
+]
 
 const { t, locale } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const toast = useToast()
+
 const symbols = ref<string[]>([])
 const isRunning = ref(false)
-const result = ref<BacktestResult | null>(null)
-const curve = ref<EquityPoint[]>([])
-const runId = ref(0)
+// 결과는 실행 당시의 조건과 함께 둔다: 폼을 고쳐도 이미 나온 결과의 설명은 바뀌지 않는다
+const run = shallowRef<{ scenario: BacktestScenario; sessions: string[]; result: BacktestResult } | null>(null)
+const problem = ref<string | null>(null)
+const resultsRef = ref<HTMLElement | null>(null)
 const dataRange = ref<{ start: string; end: string } | null>(null)
-const form = reactive<BacktestForm>({
+const form = reactive<BacktestScenario>({
   symbol: '',
   startDate: '',
   endDate: '',
-  initialCapital: 10000,
+  capital: 10000,
   dcaAmount: 500,
-  dcaInterval: 'MONTHLY'
+  interval: 'MONTHLY'
 })
 
-const canRun = computed(() => {
-  return (
-    form.symbol !== '' &&
-    form.startDate !== '' &&
-    form.endDate !== '' &&
-    new Date(form.startDate) < new Date(form.endDate)
-  )
-})
+// 심볼과 기간이 채워지기 전(시세 로딩 중)에는 오류로 표시하지 않는다
+const errors = computed(() => (form.symbol ? invalidFields(form) : []))
+const canRun = computed(() => form.symbol !== '' && errors.value.length === 0)
 
-// 시작일이 종료일보다 늦은 경우 인라인으로 알린다
-const dateError = computed(
-  () => form.startDate !== '' && form.endDate !== '' && new Date(form.startDate) >= new Date(form.endDate)
-)
-
-async function loadSymbols() {
-  const uniqueSymbols = new Set<string>()
-  await db.candles.orderBy('symbol').each((candle) => {
-    uniqueSymbols.add(candle.symbol)
-  })
-
-  symbols.value = Array.from(uniqueSymbols)
-  if (symbols.value.length > 0) {
-    form.symbol = symbols.value[0]!
-    await updateDateRange()
-  }
+function hasError(field: ScenarioField): boolean {
+  return errors.value.includes(field)
 }
 
-async function updateDateRange() {
-  if (!form.symbol) return
-  const candles = await db.candles.where('symbol').equals(form.symbol).sortBy('date')
-  if (candles.length === 0) return
+const verdict = computed(() => {
+  const winner = run.value?.result.comparison.winner
+  if (winner === 'TIE') return t('backtest.verdictTie')
+  return winner === 'DCA' ? t('backtest.verdictDca') : t('backtest.verdictLump')
+})
 
-  form.startDate = candles[0]!.date
-  form.endDate = candles[candles.length - 1]!.date
+const comparisonRows = computed(() => {
+  const usd = (value: number) => formatUsd(value, locale.value)
+  return [
+    { label: t('backtest.totalInvested'), format: (s: StrategyResult) => usd(s.totalInvested) },
+    { label: t('backtest.purchases'), format: (s: StrategyResult) => formatNumber(s.trades.length, locale.value, 0) },
+    { label: t('backtest.averageCost'), format: (s: StrategyResult) => usd(s.avgCost) },
+    { label: t('backtest.sharesHeld'), format: (s: StrategyResult) => formatShares(s.totalShares, locale.value) },
+    { label: t('backtest.finalValue'), format: (s: StrategyResult) => usd(s.finalValue) },
+    { label: t('backtest.cashLeft'), format: (s: StrategyResult) => usd(s.cashLeft) },
+    { label: t('backtest.endingValue'), total: true, format: (s: StrategyResult) => usd(s.endingValue) },
+    { label: t('backtest.returnPct'), format: (s: StrategyResult) => formatSignedPercent(s.budgetReturnPercentage, locale.value) },
+    { label: t('backtest.maxDrawdown'), format: (s: StrategyResult) => `${formatNumber(s.maxDrawdown, locale.value)}%` }
+  ]
+})
+
+const chartSeries = computed<ChartSeries[]>(() => {
+  const curve = run.value?.result.curve ?? []
+  return [
+    { label: t('backtest.chartDca'), tone: 'primary', values: curve.map((point) => point.dcaValue) },
+    { label: t('backtest.chartLump'), tone: 'secondary', values: curve.map((point) => point.lumpValue) }
+  ]
+})
+
+/** 선택한 심볼의 시세 전체 기간으로 날짜를 맞추고 그 거래일 목록을 돌려준다 */
+async function resetDateRange(): Promise<string[]> {
+  const symbol = form.symbol
+  const dates = (await candleRepository.findBySymbol(symbol)).map((candle) => candle.date)
+  // 조회하는 사이 다른 심볼을 골랐으면 늦게 온 응답을 버린다
+  if (form.symbol !== symbol || dates.length === 0) return dates
+  form.startDate = dates[0]!
+  form.endDate = dates.at(-1)!
   dataRange.value = { start: form.startDate, end: form.endDate }
+  return dates
 }
 
-function handleSymbolChange() {
-  updateDateRange()
-  result.value = null
-  curve.value = []
-}
-
-async function applyPreset(presetSymbol: string, interval: 'WEEKLY' | 'MONTHLY', dcaAmt: number, initCap: number) {
-  if (symbols.value.includes(presetSymbol)) {
-    form.symbol = presetSymbol
-  } else if (symbols.value.length > 0) {
-    form.symbol = symbols.value[0]!
-  }
-  form.dcaInterval = interval
-  form.dcaAmount = dcaAmt
-  form.initialCapital = initCap
-  await updateDateRange()
-  if (canRun.value) {
-    await runBacktest()
-  }
+/**
+ * 프리셋·투자 계획·공유 링크의 조건을 폼에 채우고 실행한다.
+ * 시작 자금이 없으면 기간 안의 모든 회차를 살 수 있는 금액으로 정한다.
+ */
+async function applyScenario(input: ScenarioInput) {
+  if (isRunning.value) return
+  form.symbol = input.symbol
+  form.interval = input.interval
+  form.dcaAmount = input.dcaAmount
+  const dates = await resetDateRange()
+  if (input.startDate) form.startDate = input.startDate
+  if (input.endDate) form.endDate = input.endDate
+  const sessions = dates.filter((date) => date >= form.startDate && date <= form.endDate)
+  // 기간에 시세가 없으면 한 회차 금액을 넣어, 금액 오류가 아니라 기간 오류로 설명되게 한다
+  const purchases = Math.max(1, purchaseDates(sessions, input.interval).length)
+  form.capital = input.capital ?? Math.min(MAX_BACKTEST_AMOUNT, input.dcaAmount * purchases)
+  await runBacktest()
 }
 
 async function runBacktest() {
+  if (isRunning.value) return
   if (!canRun.value) {
-    toast.warning(t('backtest.invalidInput'))
+    run.value = null
+    problem.value = t('backtest.invalidInput')
     return
   }
 
+  const scenario = { ...form }
+  isRunning.value = true
+  run.value = null
+  problem.value = null
+
   try {
-    isRunning.value = true
-    result.value = null
-    curve.value = []
+    const candles = (await candleRepository.findBySymbol(scenario.symbol))
+      .filter((candle) => candle.date >= scenario.startDate && candle.date <= scenario.endDate)
+      .map(({ date, close }) => ({ date, close }))
 
-    const candles = await db.candles
-      .where('symbol')
-      .equals(form.symbol)
-      .filter((candle) => candle.date >= form.startDate && candle.date <= form.endDate)
-      .toArray()
-
-    if (candles.length < 10) {
-      toast.warning(t('backtest.insufficientData'))
+    if (candles.length < MIN_SESSIONS) {
+      problem.value = t('backtest.insufficientData', { count: candles.length, min: MIN_SESSIONS })
       return
     }
 
-    const worker = new Worker(new URL('../workers/backtestWorker.ts', import.meta.url), {
-      type: 'module'
+    const result = await runInWorker({
+      initialCapital: scenario.capital,
+      dcaAmount: scenario.dcaAmount,
+      dcaInterval: scenario.interval,
+      candles
     })
-
-    result.value = await new Promise<BacktestResult>((resolve, reject) => {
-      worker.onmessage = (event: MessageEvent<any>) => {
-        if (event.data.type === 'success') {
-          resolve(event.data.data)
-        } else if (event.data.type === 'error') {
-          reject(new Error(event.data.error ?? ''))
-        }
-        worker.terminate()
-      }
-
-      worker.onerror = (error) => {
-        worker.terminate()
-        reject(error)
-      }
-
-      worker.postMessage({
-        type: 'runBacktest',
-        params: {
-          symbol: form.symbol,
-          startDate: form.startDate,
-          endDate: form.endDate,
-          initialCapital: form.initialCapital,
-          dcaAmount: form.dcaAmount,
-          dcaInterval: form.dcaInterval,
-          candles: candles.map((candle) => ({
-            date: candle.date,
-            open: candle.open,
-            high: candle.high,
-            low: candle.low,
-            close: candle.close,
-            volume: candle.volume
-          }))
-        }
-      })
-    })
-
-    curve.value = buildEquityCurves(
-      candles.map((candle) => ({ date: candle.date, close: candle.close })),
-      result.value.dcaStrategy.trades ?? [],
-      result.value.lumpSumStrategy.trades ?? []
-    )
-    runId.value += 1
-
-    toast.success(t('backtest.completed'))
+    run.value = { scenario, sessions: candles.map((candle) => candle.date), result }
+    // 새로고침하거나 주소를 공유해도 같은 결과가 나오게 한다
+    if (route.path === '/backtest') await router.replace({ query: scenarioToQuery(scenario) })
   } catch (error) {
-    console.error(error)
+    logger.error('Backtest failed', error)
     // 워커 오류(ErrorEvent)도 Error와 같이 메시지를 사유로 보여준다
     const detail = error instanceof Error || error instanceof ErrorEvent ? error.message : null
-    toast.error(failureMessage('backtest.failed', detail))
+    problem.value = failureMessage('backtest.failed', detail)
   } finally {
     isRunning.value = false
+    await revealResults()
   }
+}
+
+/** 좁은 화면에서는 결과가 폼 아래에 있으므로, 화면 밖이면 결과로 이동한다 */
+async function revealResults() {
+  await nextTick()
+  const top = resultsRef.value?.getBoundingClientRect().top ?? 0
+  if (top > window.innerHeight * 0.75 || top < -window.innerHeight * 0.5) resultsRef.value?.scrollIntoView({ block: 'start' })
+}
+
+function runInWorker(params: BacktestParams): Promise<BacktestResult> {
+  const worker = new Worker(new URL('../workers/backtestWorker.ts', import.meta.url), { type: 'module' })
+  return new Promise<BacktestResult>((resolve, reject) => {
+    worker.onmessage = ({ data }: MessageEvent<BacktestWorkerResponse>) => {
+      if (data.type === 'success') resolve(data.data)
+      else reject(new Error(data.error))
+    }
+    worker.onerror = reject
+    worker.postMessage({ type: 'runBacktest', params })
+  }).finally(() => worker.terminate())
 }
 
 // 표시용 날짜 (입력 필드의 YYYY-MM-DD 값은 그대로 둔다)
@@ -412,11 +378,24 @@ function day(value: string): string {
   return value ? formatSessionDay(value, locale.value) : ''
 }
 
-onMounted(() => {
-  loadSymbols().catch((error) => {
-    console.error(error)
+onMounted(async () => {
+  try {
+    symbols.value = await candleRepository.listSymbols()
+    const linked = scenarioFromQuery(route.query)
+    if (linked && symbols.value.includes(linked.symbol)) {
+      await applyScenario(linked)
+      return
+    }
+    if (linked) problem.value = t('backtest.unknownSymbol', { symbol: linked.symbol })
+    else if (hasScenarioQuery(route.query)) problem.value = t('backtest.unreadableLink')
+    if (symbols.value.length > 0) {
+      form.symbol = symbols.value[0]!
+      await resetDateRange()
+    }
+  } catch (error) {
+    logger.error('Failed to load backtest symbols', error)
     toast.error(failureMessage('backtest.symbolsFailed', error instanceof Error ? error.message : null))
-  })
+  }
 })
 </script>
 
@@ -523,54 +502,53 @@ onMounted(() => {
   font-size: var(--text-base);
 }
 
-.results-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-8);
+.results {
+  scroll-margin-top: 5rem;
+}
+
+.verdict-basis {
+  margin-bottom: var(--space-6);
+}
+
+.fair-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.compare {
   margin-bottom: var(--space-8);
 }
 
-.result-group h3 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-bottom: var(--space-2);
-  border-bottom: 1.5px solid var(--rule-strong);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.compare thead td {
+  border-bottom: 2px solid var(--rule-strong);
 }
 
-.win-mark {
-  margin-left: auto;
-  width: 20px;
-  height: 20px;
-}
-
-.result-group dl {
-  margin: 0;
-}
-
-.result-group dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.result-group dt {
-  color: var(--ink-2);
+.compare thead th {
+  color: var(--ink);
   font-size: var(--text-sm);
 }
 
-.result-group dd {
-  margin: 0;
-  font-size: var(--text-lg);
+.compare tbody th {
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  white-space: normal;
+}
+
+.compare .row-total th,
+.compare .row-total td {
+  border-top: 3px double var(--rule-strong);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .key {
   display: inline-block;
   width: 18px;
+  margin-right: var(--space-2);
+  vertical-align: middle;
   border-top: 2.5px solid var(--series-1);
 }
 
@@ -597,78 +575,43 @@ onMounted(() => {
   background-color: var(--paper-raised);
   border: 1px solid var(--rule-strong);
   cursor: pointer;
-  transition: all var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.preset-card:hover,
-.preset-card:focus-visible {
+.preset-card:not(:disabled):hover {
   border-color: var(--ink);
-  background-color: color-mix(in srgb, var(--highlight) 15%, var(--paper-raised));
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-  outline: none;
+  background-color: var(--paper-sunk);
 }
 
-.preset-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-
-.preset-tag {
-  font-family: var(--font-label);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  padding: 2px 6px;
-  background-color: var(--highlight);
-  color: var(--highlight-ink);
-  border-radius: 2px;
+.preset-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .preset-title {
-  font-family: var(--font-label);
-  font-size: var(--text-sm);
+  margin-bottom: var(--space-1);
+  font-size: var(--text-lg);
   font-weight: 600;
   color: var(--ink);
 }
 
 .preset-desc {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-xs);
-  line-height: 1.45;
-  color: var(--ink-2);
   flex-grow: 1;
+  margin-bottom: var(--space-3);
+  color: var(--ink-2);
 }
 
 .preset-action {
-  font-family: var(--font-label);
-  font-size: var(--text-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-weight: 600;
   color: var(--ink);
 }
 
-.beginner-insight-note {
-  padding: var(--space-4);
-  margin-bottom: var(--space-6);
-  background-color: color-mix(in srgb, var(--highlight) 18%, var(--paper-raised));
-  border-left: 3px solid var(--ink);
-}
-
-.insight-title {
-  display: block;
-  font-family: var(--font-label);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  margin-bottom: var(--space-2);
-  color: var(--ink);
-}
-
-.insight-text {
-  margin: 0;
-  font-size: var(--text-xs);
-  line-height: 1.55;
-  color: var(--ink);
+.preset-action svg {
+  width: 18px;
+  height: 18px;
 }
 
 @media (max-width: 1080px) {
@@ -678,13 +621,18 @@ onMounted(() => {
 }
 
 @media (max-width: 560px) {
-  .form-grid,
-  .results-grid {
+  .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .results-grid {
-    gap: var(--space-6);
+  .compare th,
+  .compare td {
+    padding-inline: var(--space-1);
+    font-size: var(--text-xs);
+  }
+
+  .compare thead th {
+    white-space: normal;
   }
 }
 </style>

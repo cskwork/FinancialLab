@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import i18n from '@/i18n'
 import Decimal from 'decimal.js'
 import { apiClient } from '@/services/api'
+import { db } from '@/services/db/schema'
 import { useAuthStore } from '@/stores/authStore'
 import { useConfigStore } from '@/stores/configStore'
 import { usePortfolioStore } from '@/stores/portfolioStore'
@@ -13,6 +14,7 @@ import { useTransactionStore } from '@/stores/transactionStore'
 import { useAnalyticsStore } from '@/stores/analyticsStore'
 import GoalsPlansPage from './GoalsPlansPage.vue'
 import TransactionsPage from './TransactionsPage.vue'
+import BacktestLabPage from './BacktestLabPage.vue'
 
 let app: App | undefined
 let router: Router
@@ -167,6 +169,28 @@ describe('transaction amounts and submissions', () => {
     expect(create.mock.calls[4]![2]).not.toBe(edited)
   })
 
+  it('stores symbols in capitals so they match the sample prices', async () => {
+    const before = await db.transactions.count()
+    const host = await mount(TransactionsPage, '/transactions')
+    await openTransactionForm(host)
+    input(host, 'symbol', ' aapl ')
+    await submit(host)
+    await vi.waitFor(async () => expect(await db.transactions.count()).toBe(before + 1))
+    expect((await db.transactions.toCollection().last())?.symbol).toBe('AAPL')
+  })
+
+  it('sends symbols to a connected server as typed, because its ledger is case-sensitive', async () => {
+    useConfigStore().setBackendMode('live')
+    const create = vi.spyOn(apiClient, 'createTransaction').mockResolvedValue({
+      success: false, error: { code: 'VALIDATION_ERROR', message: 'Try again' }
+    })
+    const host = await mount(TransactionsPage, '/transactions')
+    await openTransactionForm(host)
+    input(host, 'symbol', ' aapl ')
+    await submit(host)
+    expect(create.mock.calls[0]![0].symbol).toBe('aapl')
+  })
+
   it('leaves mock submissions free of idempotency keys', async () => {
     const create = vi.spyOn(apiClient, 'createTransaction').mockResolvedValue({
       success: false, error: { code: 'VALIDATION_ERROR', message: 'Try again' }
@@ -175,5 +199,21 @@ describe('transaction amounts and submissions', () => {
     await openTransactionForm(host)
     await submit(host)
     expect(create.mock.calls[0]![2]).toBeUndefined()
+  })
+})
+
+describe('backtest links that cannot run', () => {
+  beforeEach(async () => {
+    await db.candles.clear()
+    await db.candles.add({ symbol: 'SPY', date: '2024-01-02', open: 1, high: 1, low: 1, close: 1, volume: 1 })
+  })
+
+  it.each([
+    ['dca=100&start=2025-03-20&end=2025-04-25', 'This period has 0 sessions of sample prices.'],
+    ['dca=abc', 'This link has a missing or unreadable symbol, interval or amount.']
+  ])('explains %s', async (query, message) => {
+    const host = await mount(BacktestLabPage, `/backtest?symbol=SPY&interval=WEEKLY&${query}`)
+    await vi.waitFor(() => expect(host.querySelector('.results')!.textContent).toContain(message))
+    expect(host.querySelector('#bt-amount-error')).toBeNull()
   })
 })

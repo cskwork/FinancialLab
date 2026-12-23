@@ -94,6 +94,7 @@
                   <dd class="fig">{{ formatDate(goal.targetDate, locale) }}</dd>
                 </div>
               </dl>
+              <p class="pace" :class="{ overdue: paceOf(goal).status === 'overdue' }">{{ paceText(goal) }}</p>
             </div>
             <button
               class="icon-btn"
@@ -185,6 +186,12 @@
                   <dd class="fig">{{ formatPlanDuration(plan.startDate, plan.endDate) }}</dd>
                 </div>
               </dl>
+              <p v-if="pricedSymbols" class="pace">
+                <router-link v-if="pricedSymbols.includes(plan.symbol)" :to="backtestLink(plan)" class="plan-link">
+                  <FlaskConical aria-hidden="true" />{{ t('goals.backtestPlan') }}
+                </router-link>
+                <template v-else>{{ t('goals.noSamplePrices', { symbol: plan.symbol }) }}</template>
+              </p>
             </div>
             <button
               class="icon-btn"
@@ -207,7 +214,7 @@
 import { reactive, computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Plus, X, Trash2 } from 'lucide-vue-next'
+import { FlaskConical, Plus, X, Trash2 } from 'lucide-vue-next'
 import TitleBlock from '@/components/pad/TitleBlock.vue'
 import EmptySheet from '@/components/pad/EmptySheet.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
@@ -215,6 +222,10 @@ import { useAuthStore } from '@/stores/authStore'
 import { usePortfolioStore } from '@/stores/portfolioStore'
 import { useGoalPlanStore } from '@/stores/goalPlanStore'
 import { useToast } from '@/composables/useToast'
+import { candleRepository } from '@/services/db/repositories'
+import type { GoalResponse, PlanResponse } from '@/services/api/schemas'
+import { goalPace } from '@/utils/goalPace'
+import { logger } from '@/utils/logger'
 import { toDateInputValue } from '@/utils/dateInput'
 import { formatDate, formatNumber, formatUsd } from '@/utils/localeFormat'
 import { failureMessage } from '@/utils/localizedMessages'
@@ -244,6 +255,27 @@ const goalForm = reactive({
   currentAmount: 0,
   targetDate: toDateInputValue()
 })
+
+// 샘플 시세가 있는 심볼. 조회 전이나 실패 시에는 null이며 백테스트 링크를 표시하지 않는다.
+const pricedSymbols = ref<string[] | null>(null)
+
+function paceOf(goal: GoalResponse) {
+  return goalPace(goal.currentAmount, goal.targetAmount, new Date(goal.targetDate))
+}
+
+function paceText(goal: GoalResponse): string {
+  const pace = paceOf(goal)
+  if (pace.status === 'reached') return t('goals.paceReached')
+  if (pace.status === 'overdue') return t('goals.paceOverdue', { remaining: formatUsd(pace.remaining, locale.value) })
+  return t('goals.paceMonthly', {
+    amount: formatUsd(pace.perMonth, locale.value),
+    months: formatNumber(pace.monthsLeft, locale.value, 0)
+  }, pace.monthsLeft)
+}
+
+function backtestLink(plan: PlanResponse) {
+  return { path: '/backtest', query: { symbol: plan.symbol, interval: plan.interval, dca: String(plan.amountPerInterval) } }
+}
 
 const planForm = reactive({
   symbol: 'AAPL',
@@ -343,7 +375,7 @@ async function handleCreatePlan() {
   if (!portfolioStore.currentPortfolio) return
   const success = await goalPlanStore.createPlan({
     portfolioId: portfolioStore.currentPortfolio.id,
-    symbol: planForm.symbol.toUpperCase(),
+    symbol: planForm.symbol.trim().toUpperCase(),
     amountPerInterval: planForm.amountPerInterval,
     interval: planForm.interval,
     startDate: new Date(planForm.startDate).toISOString(),
@@ -381,8 +413,13 @@ function formatPlanDuration(start: string, end?: string) {
   return `${from} → ${end ? formatDate(end, locale.value) : t('goals.ongoing')}`
 }
 
-onMounted(() => {
-  loadData()
+onMounted(async () => {
+  await loadData()
+  try {
+    pricedSymbols.value = await candleRepository.listSymbols()
+  } catch (error) {
+    logger.warn('Failed to list sample symbols', { error: String(error) })
+  }
 })
 </script>
 
@@ -394,8 +431,39 @@ onMounted(() => {
   align-items: start;
 }
 
+.panel + .panel {
+  margin-top: 0;
+}
+
 .panel .block-head {
+  flex-wrap: nowrap;
   align-items: flex-end;
+}
+
+.panel .block-head .btn {
+  flex: none;
+}
+
+.pace {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-2);
+}
+
+.pace.overdue {
+  color: var(--red-pencil);
+}
+
+.plan-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  font-weight: 600;
+}
+
+.plan-link svg {
+  width: 18px;
+  height: 18px;
 }
 
 .panel .block-head p {

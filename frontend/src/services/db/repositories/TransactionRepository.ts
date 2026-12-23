@@ -3,18 +3,25 @@
  * 거래 데이터 접근 계층
  */
 
+import { normalizeSymbol } from '@/utils/symbol'
 import { db, type Transaction } from '../schema'
+
+/** 이전 버전은 심볼을 입력한 그대로 저장했다. 스키마를 바꾸지 않고 읽을 때 표기를 맞춘다. */
+function fromRow(row: Transaction): Transaction {
+  return { ...row, symbol: normalizeSymbol(row.symbol) }
+}
 
 export class TransactionRepository {
   /**
    * 포트폴리오별 거래 조회 (최신순)
    */
   async findByPortfolioId(portfolioId: number): Promise<Transaction[]> {
-    return await db.transactions
+    const rows = await db.transactions
       .where('portfolioId')
       .equals(portfolioId)
       .reverse()
       .sortBy('timestamp')
+    return rows.map(fromRow)
   }
 
   /**
@@ -23,6 +30,7 @@ export class TransactionRepository {
   async create(data: Omit<Transaction, 'id'>): Promise<number> {
     const id = await db.transactions.add({
       ...data,
+      symbol: normalizeSymbol(data.symbol),
       fee: data.fee ?? 0
     })
     return id as number
@@ -33,7 +41,7 @@ export class TransactionRepository {
    */
   async bulkCreate(transactions: Omit<Transaction, 'id'>[]): Promise<number> {
     const ids = await db.transactions.bulkAdd(
-      transactions.map(t => ({ ...t, fee: t.fee ?? 0 })),
+      transactions.map(t => ({ ...t, symbol: normalizeSymbol(t.symbol), fee: t.fee ?? 0 })),
       { allKeys: true }
     )
     return ids.length
@@ -43,7 +51,8 @@ export class TransactionRepository {
    * ID로 거래 조회
    */
   async findById(id: number): Promise<Transaction | undefined> {
-    return await db.transactions.get(id)
+    const row = await db.transactions.get(id)
+    return row && fromRow(row)
   }
 
   /**
@@ -78,11 +87,12 @@ export class TransactionRepository {
     startDate: Date,
     endDate: Date
   ): Promise<Transaction[]> {
-    return await db.transactions
+    const rows = await db.transactions
       .where('portfolioId')
       .equals(portfolioId)
       .and(tx => tx.timestamp >= startDate && tx.timestamp <= endDate)
       .sortBy('timestamp')
+    return rows.map(fromRow)
   }
 }
 

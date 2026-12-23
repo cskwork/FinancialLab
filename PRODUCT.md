@@ -30,8 +30,8 @@ Runs entirely in the browser (IndexedDB + Web Workers) behind the same contract 
 
 ## Capabilities and Constraints
 
-- Routes: landing, login, dashboard, transactions (add, delete, filter, CSV import), goals & plans, backtest lab, API playground, docs hub.
-- Sample data: AAPL and SPY daily candles, 2024-01-02 to 2024-04-01 (about 62 sessions each), and a seed transaction list.
+- Routes: landing, login, dashboard (value and cost history, realized sales with FIFO lots, portfolio create/rename/delete), transactions (add, delete, filter, CSV import and export), goals & plans (monthly amount needed, link to a backtest), backtest lab (equal starting cash, shareable URL), API playground, docs hub.
+- Sample data: AAPL, MSFT, NVDA, QQQ and SPY daily candles, 2024-01-02 to 2024-04-01 (about 62 sessions each), and a seed transaction list.
 - Educational simulation only: no real money, no live market data, no trading.
 - No backend or database schema migrations in frontend work; IndexedDB schema stays at version 1.
 

@@ -191,8 +191,9 @@ Square corners throughout (`border-radius: 0`). Borders are 1 px (printed rules,
 - **Fields (`.field`).** Writing lines: raised paper fill, 1.5 px graphite underline, label above in label face.
 - **Segmented control (`.seg`).** Outlined group; pressed segment is solid graphite. Used for backend mode and transaction type filters (with counts).
 - **Answer (`.answer`, `.verdict`).** 2 px graphite box with a highlighter band; the backtest verdict's box draws left to right once per run.
+- **Dialog (`PortfolioManager.vue`).** Native `<dialog>`: raised paper, 2 px graphite border, no rounded corners. Destructive rows ask again in place.
 - **Ledger tables.** Label-face heads on a 2 px rule, 1 px printed row rules, mono right-aligned figures, sunk-paper row hover.
-- **Equity chart (`EquityChart.vue`).** SVG on the grid: graphite DCA line, blue-pencil lump-sum line, dashed invested step line. One scrub marker, defaulting to the last session; pointer or ← → Home End move it and the readout above updates.
+- **Session chart (`SessionChart.vue`).** SVG on the grid for dollar series over trading sessions: graphite first series, blue-pencil second series, dashed reference line. The dashboard hatches the gap between market value and cost basis and marks buys (graphite, pointing up below the line) and sells (red pencil, pointing down above it). One scrub marker, defaulting to the last session; pointer or ← → Home End move it and the readout above updates.
 - **Empty sheet (`EmptySheet.vue`).** Pencil-sketched empty axes (`/images/empty-axes.webp`) beside the message and one action; compact variant drops the image.
 - **Toast slips.** Raised paper slip with an inked border and a kind chip (Done uses the highlighter).
 

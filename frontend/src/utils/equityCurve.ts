@@ -1,7 +1,6 @@
 /**
  * Equity curve
- * 백테스트 결과(체결 내역)와 종가로 날짜별 평가금액 곡선을 계산한다.
- * 워커 결과를 바꾸지 않고 화면에서만 사용하는 순수 함수.
+ * 백테스트 결과(체결 내역)와 종가로 날짜별 평가금액 곡선을 계산하는 순수 함수.
  */
 
 export interface PricePoint {
@@ -25,12 +24,14 @@ export interface EquityPoint {
 
 /**
  * 각 거래일 종가 기준으로 두 전략의 누적 보유 가치를 계산한다.
- * 거래는 해당 날짜 종가에 체결된 것으로 본다 (워커와 동일한 가정).
+ * 거래는 해당 날짜 종가에 체결된 것으로 본다 (백테스트와 동일한 가정).
+ * startingCapital을 주면 아직 투자하지 않은 돈을 현금으로 평가액에 더한다.
  */
 export function buildEquityCurves(
   candles: PricePoint[],
   dcaTrades: TradePoint[],
-  lumpTrades: TradePoint[]
+  lumpTrades: TradePoint[],
+  startingCapital = 0
 ): EquityPoint[] {
   const sortedCandles = candles.toSorted((a, b) => a.date.localeCompare(b.date))
   const dca = dcaTrades.toSorted((a, b) => a.date.localeCompare(b.date))
@@ -57,9 +58,9 @@ export function buildEquityCurves(
 
     return {
       date: candle.date,
-      dcaValue: dcaShares * candle.close,
+      dcaValue: dcaShares * candle.close + Math.max(0, startingCapital - dcaInvested),
       dcaInvested,
-      lumpValue: lumpShares * candle.close,
+      lumpValue: lumpShares * candle.close + Math.max(0, startingCapital - lumpInvested),
       lumpInvested
     }
   })

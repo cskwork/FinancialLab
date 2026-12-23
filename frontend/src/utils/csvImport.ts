@@ -46,6 +46,11 @@ function parseOptionalNumber(value: string | undefined): number | undefined | nu
   return Number.isFinite(parsed) ? parsed : null
 }
 
+/** 내보내기가 수식 방지용으로 붙인 앞자리 ' 하나만 뗀다 (csvExport의 FORMULA_START와 짝) */
+function unescapeFormula(value: string): string {
+  return /^'+[=+\-@\t\r]/.test(value) ? value.slice(1) : value
+}
+
 export type CsvRowParseResult = { ok: true; value: ParsedCsvRow } | { ok: false; reason: string }
 
 /**
@@ -64,7 +69,7 @@ export function parseCsvRow(row: CsvTransactionRow): CsvRowParseResult {
   }
 
   // BUY/SELL은 symbol, qty, price 필수
-  if ((type === 'BUY' || type === 'SELL') && (!row.symbol || !row.qty || !row.price)) {
+  if ((type === 'BUY' || type === 'SELL') && (!row.symbol?.trim() || !row.qty || !row.price)) {
     return { ok: false, reason: `${type} requires symbol, qty, and price` }
   }
 
@@ -84,12 +89,12 @@ export function parseCsvRow(row: CsvTransactionRow): CsvRowParseResult {
     ok: true,
     value: {
       type,
-      symbol: row.symbol || undefined,
+      symbol: row.symbol?.trim() || undefined,
       qty,
       price,
       fee: fee ?? 0,
       timestamp: new Date(time).toISOString(),
-      note: row.note || undefined
+      note: row.note ? unescapeFormula(row.note) : undefined
     }
   }
 }
