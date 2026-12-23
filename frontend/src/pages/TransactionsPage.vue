@@ -18,6 +18,10 @@
           <Upload aria-hidden="true" />
           {{ isImporting ? t('transactions.importing', { progress: importProgress }) : t('transactions.importCsv') }}
         </button>
+        <button type="button" class="btn" :disabled="transactionStore.transactions.length === 0" @click="exportCsv">
+          <Download aria-hidden="true" />
+          {{ t('transactions.exportCsv') }}
+        </button>
         <input
           ref="fileInputRef"
           type="file"
@@ -47,9 +51,7 @@
     </EmptySheet>
 
     <div v-else class="transactions-content">
-      <aside class="beginner-banner" role="note">
-        <p>{{ t('transactions.beginnerTip') }}</p>
-      </aside>
+      <p class="ledger-note">{{ t('transactions.beginnerTip') }}</p>
 
       <!-- New entry: the ledger's next blank line -->
       <section v-if="showAddForm" id="tx-entry" class="block entry" aria-labelledby="entry-heading">
@@ -71,7 +73,10 @@
           <template v-if="formData.type === 'BUY' || formData.type === 'SELL'">
             <div class="field f-symbol">
               <label for="symbol">{{ t('transactions.symbolRequired') }}</label>
-              <input id="symbol" v-model="formData.symbol" type="text" placeholder="AAPL" autocapitalize="characters" required />
+              <input id="symbol" v-model="formData.symbol" type="text" placeholder="AAPL" autocapitalize="characters" autocomplete="off" list="priced-symbols" aria-describedby="symbol-hint" required />
+              <datalist id="priced-symbols">
+                <option v-for="symbol in pricedSymbols" :key="symbol" :value="symbol"></option>
+              </datalist>
             </div>
             <div class="field f-num">
               <label for="qty">{{ t('transactions.quantityRequired') }}</label>
@@ -100,6 +105,9 @@
             </button>
             <button type="button" class="btn btn--quiet" @click="resetForm">{{ t('common.reset') }}</button>
           </div>
+          <p v-if="pricedSymbols.length" id="symbol-hint" class="entry-hint">
+            {{ t('transactions.symbolHint', { symbols: pricedSymbols.join(', ') }) }}
+          </p>
           <p v-if="createError" class="error-message" role="alert">
             {{ createError }}
           </p>
@@ -228,7 +236,7 @@
 import { ref, computed, onMounted, reactive, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Plus, X, Upload, Search, Trash2 } from 'lucide-vue-next'
+import { Plus, X, Upload, Download, Search, Trash2 } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/authStore'
 import { useConfigStore } from '@/stores/configStore'
 import { usePortfolioStore } from '@/stores/portfolioStore'
@@ -247,9 +255,12 @@ import {
   filterToQuery,
   type TypeFilter
 } from '@/utils/transactionFilter'
-import { toDateTimeLocalValue } from '@/utils/dateInput'
+import { candleRepository } from '@/services/db/repositories'
+import { csvFileName, downloadCsv, transactionsToCsv } from '@/utils/csvExport'
+import { toDateInputValue, toDateTimeLocalValue } from '@/utils/dateInput'
 import { importTransactions, toImportRequests, type InvalidCsvRow } from '@/utils/csvImport'
 import { formatDateTime, formatNumber, formatUsd } from '@/utils/localeFormat'
+import { logger } from '@/utils/logger'
 import { failureMessage, summarizeImportLocalized, transactionTypeLabel } from '@/utils/localizedMessages'
 
 const router = useRouter()
@@ -272,6 +283,7 @@ const searchQuery = ref(initialFilter.query)
 const typeOptions: TypeFilter[] = ['ALL', ...TRANSACTION_TYPES]
 const isImporting = ref(false)
 const importProgress = ref(0)
+const pricedSymbols = ref<string[]>([])
 const fileInputRef = ref<HTMLInputElement | null>(null)
 
 // 스토어 오류 원문은 그대로 두고 표시할 때 현재 언어 제목과 함께 보여준다
@@ -358,7 +370,7 @@ async function handleAddTransaction() {
   const request: CreateTransactionRequest = {
     portfolioId: portfolioStore.currentPortfolio!.id,
     type: formData.type,
-    symbol: formData.symbol || undefined,
+    symbol: formData.symbol.trim() || undefined,
     qty: formData.qty,
     price: formData.price,
     fee: formData.fee,
@@ -396,6 +408,12 @@ async function handleDelete(id: number) {
       await analyticsStore.fetchAnalytics(portfolioStore.currentPortfolio.id)
     }
   }
+}
+
+function exportCsv() {
+  const name = portfolioStore.currentPortfolio?.name ?? ''
+  downloadCsv(transactionsToCsv(transactionStore.transactions), csvFileName(name, toDateInputValue()))
+  toast.success(t('transactions.exportComplete', { count: transactionStore.transactions.length }, transactionStore.transactions.length))
 }
 
 function triggerCsvImport() {
@@ -484,8 +502,14 @@ function resetForm() {
 }
 
 // 초기 로드
-onMounted(() => {
-  loadData()
+onMounted(async () => {
+  await loadData()
+  try {
+    pricedSymbols.value = await candleRepository.listSymbols()
+  } catch (error) {
+    // 입력 도움말일 뿐이므로 실패해도 거래 입력을 막지 않는다
+    logger.warn('Failed to list sample symbols', { error: String(error) })
+  }
 })
 </script>
 
@@ -503,10 +527,7 @@ onMounted(() => {
   border-bottom: 3px double var(--rule-strong);
 }
 
-.f-date {
-  min-width: 13rem;
-}
-
+.f-date,
 .f-note {
   grid-column: span 2;
 }
@@ -515,6 +536,18 @@ onMounted(() => {
   display: flex;
   gap: var(--space-2);
   align-items: center;
+}
+
+.ledger-note {
+  max-width: none;
+  color: var(--ink-2);
+}
+
+.entry-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
 }
 
 .error-message {
@@ -664,7 +697,6 @@ onMounted(() => {
 
   .f-date {
     grid-column: 1 / -1;
-    min-width: 0;
   }
 
   .entry-actions {

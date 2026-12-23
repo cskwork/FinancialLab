@@ -17,6 +17,7 @@ import {
 import { calculateHoldingsFromTransactions, type Holding as FifoHolding } from '@/utils/fifoCalculator'
 import * as schemas from './schemas'
 import { calculateMetrics } from '@/utils/metrics'
+import { normalizeSymbol } from '@/utils/symbol'
 
 /**
  * API 응답 래퍼
@@ -524,7 +525,7 @@ export class MockApiClient {
           {
             portfolioId: validated.portfolioId,
             type: validated.type,
-            symbol: validated.symbol,
+            symbol: normalizeSymbol(validated.symbol),
             qty: validated.qty,
             price: validated.price,
             fee: validated.fee,

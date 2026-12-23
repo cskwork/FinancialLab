@@ -114,3 +114,14 @@ function calculateMaxDrawdown(returns: number[]): number {
   return maxDrawdown.toNumber()
 }
 
+
+/** 평가액 시계열의 고점 대비 최대 하락률 (%). 입출금이 섞이지 않은 계좌 가치에만 쓴다. */
+export function maxDrawdownOfValues(values: number[]): number {
+  let peak = 0
+  let worst = 0
+  for (const value of values) {
+    peak = Math.max(peak, value)
+    if (peak > 0) worst = Math.max(worst, ((peak - value) / peak) * 100)
+  }
+  return worst
+}

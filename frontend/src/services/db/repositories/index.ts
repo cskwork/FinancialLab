@@ -9,3 +9,4 @@ export { TransactionRepository, transactionRepository } from './TransactionRepos
 export { GoalRepository, goalRepository } from './GoalRepository'
 export { PlanRepository, planRepository } from './PlanRepository'
 export { MetricSnapshotRepository, metricSnapshotRepository } from './MetricSnapshotRepository'
+export { CandleRepository, candleRepository } from './CandleRepository'

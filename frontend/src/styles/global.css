@@ -436,24 +436,6 @@ button {
   border-bottom: 2px solid var(--rule-strong);
 }
 
-/* Beginner guidance banner & badges */
-.beginner-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background-color: color-mix(in srgb, var(--highlight) 20%, var(--paper-raised));
-  border-left: 3px solid var(--ink);
-  margin-bottom: var(--space-4);
-  font-size: var(--text-sm);
-  line-height: 1.55;
-  color: var(--ink);
-}
-
-.beginner-banner p {
-  margin: 0;
-}
-
 .badge-status {
   display: inline-flex;
   align-items: center;
@@ -469,7 +451,6 @@ button {
 
 .badge-status--good {
   color: var(--ink);
-  background-color: color-mix(in srgb, var(--highlight) 45%, transparent);
 }
 
 .badge-status--neutral {

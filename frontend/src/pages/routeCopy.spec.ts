@@ -355,6 +355,7 @@ describe('route copy in both languages', () => {
     mounted?.unmount()
 
     const ledgerEn = await render(TransactionsPage, 'en', loginDemo)
+    await vi.waitFor(() => expect(ledgerEn.querySelector('.tx-type')).not.toBeNull())
     const ledger = visibleCopy(ledgerEn)
     expect(ledger).toContain(DEMO_PORTFOLIO_NAME)
     expect(ledger).not.toContain('FinLab sample portfolio')
@@ -364,6 +365,7 @@ describe('route copy in both languages', () => {
     mounted?.unmount()
 
     const ledgerKo = await render(TransactionsPage, 'ko', loginDemo)
+    await vi.waitFor(() => expect(ledgerKo.querySelector('.tx-type')).not.toBeNull())
     expect(visibleCopy(ledgerKo)).toContain(DEMO_PORTFOLIO_NAME)
     expect(ledgerKo.querySelector('.tx-type')?.textContent).toBe('매수')
 

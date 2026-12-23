@@ -125,11 +125,13 @@ describe('backtestWorker', () => {
   it('reports which strategy ended higher', () => {
     const { data } = run(candles)
 
+    // Same $1,000: DCA ends with $300 of shares plus the $800 it never invested.
     expect(data.comparison).toEqual({
-      dcaFinalValue: 300,
-      lumpSumFinalValue: 2000,
-      dcaDifference: -1700,
-      lumpSumWins: true
+      startingCapital: 1000,
+      dcaEndingValue: 1100,
+      lumpSumEndingValue: 2000,
+      dcaDifference: -900,
+      winner: 'LUMP_SUM'
     })
   })
 
