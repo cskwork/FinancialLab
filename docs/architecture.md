@@ -230,8 +230,8 @@ Internal FIFO and metric calculations keep full precision.
 
 | Suite | Where | Notes |
 |-------|-------|-------|
-| Frontend unit (320 tests, 34 files) | `frontend/src/**/*.spec.ts`, Vitest + happy-dom + fake-indexeddb | Includes `contract.spec.ts` and `apiClient.spec.ts` (problem parsing, 401 expiry). |
-| Backend (231 tests) | `backend/src/test/java/...` | Domain, application, MVC slices, ArchUnit, persistence, integration. |
+| Frontend unit (354 tests, 39 files) | `frontend/src/**/*.spec.ts`, Vitest + happy-dom + fake-indexeddb | Includes `contract.spec.ts` and `apiClient.spec.ts` (problem parsing, 401 expiry). |
+| Backend (234 tests) | `backend/src/test/java/...` | Domain, application, MVC slices, ArchUnit, persistence, integration. |
 | Integration | `integration/ApiIntegrationTest.java` | Starts Zonky embedded PostgreSQL 14.22 binaries (no Docker) on a random port; Flyway, login, owned CRUD, concurrent sells, idempotent replay and expiry, lock timeout → 409. Writes 18 actual response bodies to `backend/target/contract-actual/`. |
 | Coverage gate | `backend/pom.xml` (JaCoCo 0.8.14) | `verify` fails if any `*.application` or `*.domain` package is below 80% line coverage. |
 | HTTP smoke | `backend/scripts/smoke.sh` | curl against a running server; transcript in `backend/docs/smoke-2026-10-28.txt`. |

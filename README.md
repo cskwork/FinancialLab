@@ -98,16 +98,16 @@ npm run build        # vue-tsc 타입 검사 + vite build
 
 | 대상 | 명령 | 결과 |
 |------|------|------|
-| 백엔드 | `cd backend && ./mvnw -B clean verify` | **231 통과** (Surefire XML 34개) |
-| 백엔드 커버리지 | JaCoCo (`backend/target/site/jacoco/`) | 전체 라인 **98.91%** (820/829), 분기 89.85% (301/335); application+domain 라인 **99.61%** (508/510) |
-| 프론트엔드 | `cd frontend && npm test -- --run` | **320 통과**, 테스트 파일 34개 |
+| 백엔드 | `cd backend && ./mvnw -B clean verify` | **234 통과** (Surefire XML 35개) |
+| 백엔드 커버리지 | JaCoCo (`backend/target/site/jacoco/`) | 전체 라인 **98.93%** (834/843), 분기 89.80% (317/353); application+domain 라인 **99.62%** (522/524) |
+| 프론트엔드 | `cd frontend && npm test -- --run` | **354 통과**, 테스트 파일 39개 |
 | 계약 (실제 응답) | `FINLAB_CONTRACT_ACTUAL_DIR=../backend/target/contract-actual npm test -- --run src/services/api/contract.spec.ts` | **38 통과** (예시 18 + 실제 응답 18 + 누락 검사 2) |
 
-백엔드 231개의 계층별 내역:
+백엔드 234개의 계층별 내역:
 
 | 계층 | 테스트 | 내용 |
 |------|------:|------|
-| domain | 47 | FIFO 원장, 지표 계산, 엔티티 규칙 |
+| domain | 50 | FIFO 원장, 지표 계산, 엔티티 규칙 |
 | application | 105 | 서비스 실패 경로, 멱등성, 로그인 제한 |
 | web | 28 | MVC 슬라이스(검증, ProblemDetail, 보안), 응답 매핑 |
 | integration | 21 | 실제 PostgreSQL: Flyway, 로그인, CRUD, 동시 매도, 멱등 재생·만료 |
@@ -116,7 +116,7 @@ npm run build        # vue-tsc 타입 검사 + vite build
 | persistence | 6 | SQL 필터 |
 | config | 3 | `FinLabProperties`, JWT 속성 검증 |
 
-출처: 2026-12-25에 로컬에서 직접 실행한 `backend/target/surefire-reports`, `backend/target/site/jacoco/jacoco.xml`, Vitest JSON 결과입니다. 이전 백엔드 검증 기록은 [backend/docs/verification-2026-10-28.md](backend/docs/verification-2026-10-28.md)에 있습니다. Docker/Testcontainers로 돌리는 테스트는 0개입니다. 실행 중인 서버에 대한 HTTP 스모크 기록은 [backend/docs/smoke-2026-10-28.txt](backend/docs/smoke-2026-10-28.txt)에 있습니다.
+출처: 백엔드와 커버리지 수치는 2026-12-25에 로컬에서 직접 실행한 결과(`backend/target/surefire-reports`, `backend/target/site/jacoco/jacoco.xml`)이고, 프론트엔드와 계약 수치는 같은 날 `main`의 CI 실행 결과입니다. 이전 백엔드 검증 기록은 [backend/docs/verification-2026-10-28.md](backend/docs/verification-2026-10-28.md)에 있습니다. Docker/Testcontainers로 돌리는 테스트는 0개입니다. 실행 중인 서버에 대한 HTTP 스모크 기록은 [backend/docs/smoke-2026-10-28.txt](backend/docs/smoke-2026-10-28.txt)에 있습니다.
 
 ### 보고서 갱신
 
