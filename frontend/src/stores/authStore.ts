@@ -41,13 +41,7 @@ export const useAuthStore = defineStore('auth', () => {
       })
 
       if (response.success && response.data) {
-        user.value = response.data
-        token.value = response.data.token
-
-        // localStorage에 토큰 저장
-        localStorage.setItem('auth_token', response.data.token)
-        localStorage.setItem('user', JSON.stringify(response.data))
-
+        startSession(response.data)
         return true
       } else {
         error.value = response.error?.message ?? '로그인에 실패했습니다'
@@ -59,6 +53,14 @@ export const useAuthStore = defineStore('auth', () => {
     } finally {
       isLoading.value = false
     }
+  }
+
+  /** 로그인 응답으로 세션을 시작하고, 새로고침해도 이어지게 저장한다 */
+  function startSession(session: LoginResponse) {
+    user.value = session
+    token.value = session.token
+    localStorage.setItem('auth_token', session.token)
+    localStorage.setItem('user', JSON.stringify(session))
   }
 
   /**
@@ -108,6 +110,7 @@ export const useAuthStore = defineStore('auth', () => {
     currentUserEmail,
     // Actions
     login,
+    startSession,
     logout,
     restoreSession,
     clearError

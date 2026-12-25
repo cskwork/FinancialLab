@@ -82,6 +82,28 @@ class GoalServiceTest {
         assertThatThrownBy(() -> service.delete(5, 7)).isInstanceOf(ApiException.class);
         verify(goals, never()).delete(any());
     }
+    @Test void updateReplacesEveryEditableFieldOfAnOwnedGoal() {
+        Goal goal = new Goal(2, "Home", BigDecimal.TEN, TARGET, BigDecimal.ZERO);
+        when(goals.findById(5L)).thenReturn(Optional.of(goal));
+        Instant later = TARGET.plusSeconds(86_400);
+        Goal updated = service.update(5, 7, new GoalService.ReviseGoal("Flat", BigDecimal.TWO, later, BigDecimal.ONE));
+        verify(portfolios).lockOwned(2, 7);
+        assertThat(updated).isSameAs(goal);
+        assertThat(goal.getName()).isEqualTo("Flat");
+        assertThat(goal.getTargetAmount()).isEqualByComparingTo(BigDecimal.TWO);
+        assertThat(goal.getTargetDate()).isEqualTo(later);
+        assertThat(goal.getCurrentAmount()).isEqualByComparingTo(BigDecimal.ONE);
+        assertThat(goal.getPortfolioId()).isEqualTo(2);
+    }
+    @Test void unownedOrMissingGoalIsNotUpdated() {
+        var revision = new GoalService.ReviseGoal("Flat", BigDecimal.TWO, TARGET, BigDecimal.ONE);
+        assertThatThrownBy(() -> service.update(6, 7, revision)).isInstanceOf(ApiException.class);
+        Goal goal = new Goal(2, "Home", BigDecimal.TEN, TARGET, BigDecimal.ZERO);
+        when(goals.findById(5L)).thenReturn(Optional.of(goal));
+        doThrow(ApiException.notFound()).when(portfolios).lockOwned(2, 7);
+        assertThatThrownBy(() -> service.update(5, 7, revision)).isInstanceOf(ApiException.class);
+        assertThat(goal.getName()).isEqualTo("Home");
+    }
     private GoalService.CreateGoal command(long portfolioId, BigDecimal progress) {
         return new GoalService.CreateGoal(portfolioId, "Home", BigDecimal.TEN, TARGET, progress);
     }

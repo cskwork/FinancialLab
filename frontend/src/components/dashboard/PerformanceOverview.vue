@@ -10,6 +10,9 @@
         <HelpTooltip :text="t('terms.marketValue')" :term="t('dashboard.totalValue')" />
       </h2>
       <p class="total-value fig"><span class="answer">{{ totalValue === null ? '--' : formatUsd(totalValue, locale) }}</span></p>
+      <i18n-t v-if="cash !== null" scope="global" keypath="performance.cashApart" tag="p" class="cash-apart">
+        <template #amount><router-link to="/transactions" class="fig">{{ formatUsd(cash, locale) }}</router-link></template>
+      </i18n-t>
 
       <dl v-if="report" class="sum">
         <div>
@@ -86,6 +89,8 @@ const props = defineProps<{
   status: PerformanceStatus
   /** 계산하지 못했으면 null */
   totalValue: number | null
+  /** 원장에 남은 현금. 입출금 금액을 기록하지 않았으면 null */
+  cash: number | null
 }>()
 
 const { t, locale } = useI18n()
@@ -117,10 +122,15 @@ const markers = computed<ChartMarker[]>(() =>
 }
 
 .total-value {
-  margin: var(--space-3) 0 var(--space-6);
+  margin: var(--space-3) 0 var(--space-3);
   font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
   font-weight: 600;
   line-height: 1.1;
+}
+
+.cash-apart {
+  margin: 0 0 var(--space-3);
+  color: var(--ink-2);
 }
 
 .sum {

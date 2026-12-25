@@ -18,6 +18,8 @@ export interface ToastMessage {
 }
 
 const DEFAULT_TIMEOUT = 5000
+/** 한 번에 보이는 수. 더 쌓이면 화면의 합계와 버튼을 가린다 */
+const MAX_VISIBLE = 3
 
 export const useToastStore = defineStore('toast', () => {
   const toasts = ref<ToastMessage[]>([])
@@ -35,6 +37,10 @@ export const useToastStore = defineStore('toast', () => {
       ...toast
     }
 
+    // 자리가 없으면 오래된 것부터 치우되 오류는 되도록 남긴다
+    if (toasts.value.length >= MAX_VISIBLE) {
+      removeToast((toasts.value.find(({ type }) => type !== 'error') ?? toasts.value[0]!).id)
+    }
     toasts.value.push(newToast)
 
     if (timeout > 0) {

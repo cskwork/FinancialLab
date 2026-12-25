@@ -10,6 +10,10 @@ export class GoalRepository {
     return await db.goals.where('portfolioId').equals(portfolioId).toArray()
   }
 
+  async findById(id: number): Promise<Goal | undefined> {
+    return await db.goals.get(id)
+  }
+
   async create(goal: Omit<Goal, 'id'>): Promise<number> {
     const id = await db.goals.add(goal)
     return id as number

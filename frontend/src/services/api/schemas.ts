@@ -159,6 +159,11 @@ export const CreateGoalRequestSchema = z.object({
   currentAmount: z.number().nonnegative().default(0)
 })
 
+// PUT은 전체 교체다: 고칠 수 있는 모든 항목을 보낸다
+export const UpdateGoalRequestSchema = CreateGoalRequestSchema
+  .omit({ portfolioId: true })
+  .extend({ currentAmount: z.number().nonnegative() })
+
 export const GoalResponseSchema = z.object({
   id: z.number(),
   portfolioId: z.number(),
@@ -169,21 +174,32 @@ export const GoalResponseSchema = z.object({
 })
 
 export type CreateGoalRequest = z.infer<typeof CreateGoalRequestSchema>
+export type UpdateGoalRequest = z.infer<typeof UpdateGoalRequestSchema>
 export type GoalResponse = z.infer<typeof GoalResponseSchema>
 
 // ========== Plan Schemas ==========
 
 export const PlanIntervalSchema = z.enum(['WEEKLY', 'MONTHLY'])
 
-export const CreatePlanRequestSchema = z.object({
-  portfolioId: z.number(),
+const PlanFieldsSchema = z.object({
   symbol: z.string().min(1, '심볼은 필수입니다'),
   amountPerInterval: z.number().positive('투자 금액은 양수여야 합니다'),
   interval: PlanIntervalSchema,
   startDate: z.string().datetime(),
   endDate: z.string().datetime().optional(),
-  isActive: z.boolean().default(true)
+  isActive: z.boolean()
 })
+
+// 백엔드 ValidPlanDates와 같은 규칙과 문구
+const endsOnOrAfterStart = (plan: { startDate: string; endDate?: string }) =>
+  !plan.endDate || Date.parse(plan.endDate) >= Date.parse(plan.startDate)
+const PLAN_DATE_ORDER = { message: 'endDate must be on or after startDate', path: ['endDate'] }
+
+export const CreatePlanRequestSchema = PlanFieldsSchema
+  .extend({ portfolioId: z.number(), isActive: z.boolean().default(true) })
+  .refine(endsOnOrAfterStart, PLAN_DATE_ORDER)
+
+export const UpdatePlanRequestSchema = PlanFieldsSchema.refine(endsOnOrAfterStart, PLAN_DATE_ORDER)
 
 export const PlanResponseSchema = z.object({
   id: z.number(),
@@ -197,6 +213,7 @@ export const PlanResponseSchema = z.object({
 })
 
 export type CreatePlanRequest = z.infer<typeof CreatePlanRequestSchema>
+export type UpdatePlanRequest = z.infer<typeof UpdatePlanRequestSchema>
 export type PlanResponse = z.infer<typeof PlanResponseSchema>
 
 // ========== Metric Schemas ==========

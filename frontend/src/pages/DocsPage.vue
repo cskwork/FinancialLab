@@ -1,109 +1,176 @@
 <template>
-  <div class="page docs-page">
+  <div class="page">
     <TitleBlock :title="t('docs.title')" :sheet="t('docs.sheet')" :sheet-label="t('common.appendix')">
       {{ t('docs.subtitle') }}
     </TitleBlock>
 
-    <section class="docs-index" :aria-label="t('docs.documents')">
-      <article v-for="doc in docs" :key="doc.href" class="doc-row">
-        <component :is="doc.icon" class="doc-icon" aria-hidden="true" />
-        <div class="doc-text">
-          <h2>{{ t(`docs.${doc.key}Title`) }}</h2>
-          <p>{{ t(`docs.${doc.key}Body`) }}</p>
-        </div>
-        <a :href="doc.href" target="_blank" rel="noopener" class="btn btn--sm doc-link">
-          {{ t(`docs.${doc.key}Link`) }}
-          <ExternalLink aria-hidden="true" />
-          <span class="sr-only">{{ t('common.opensNewTab') }}</span>
-        </a>
-      </article>
-    </section>
-
-    <section class="block notes" aria-labelledby="automation-heading">
-      <div class="block-head">
-        <h2 id="automation-heading">{{ t('docs.automation') }}</h2>
-      </div>
+    <section v-for="group in groups" :key="group.key" class="docs-group" :aria-labelledby="`docs-${group.key}`">
+      <h2 :id="`docs-${group.key}`">{{ t(`docs.${group.key}Group`) }}</h2>
       <ul>
-        <i18n-t scope="global" keypath="docs.automationCi" tag="li">
-          <template #path><code>public/docs/</code></template>
-        </i18n-t>
-        <i18n-t scope="global" keypath="docs.automationOpenapi" tag="li">
-          <template #file><code>openapi.json</code></template>
-        </i18n-t>
-        <li>{{ t('docs.automationManual') }}</li>
+        <li v-for="doc in group.documents" :key="doc.href">
+          <component :is="doc.icon" class="doc-icon" aria-hidden="true" />
+          <div class="doc-text">
+            <h3>
+              <router-link v-if="doc.inApp" :to="doc.href">{{ t(`docs.${doc.key}Title`) }}</router-link>
+              <a v-else :href="doc.href" target="_blank" rel="noopener">
+                {{ t(`docs.${doc.key}Title`) }}
+                <ExternalLink aria-hidden="true" />
+                <span class="sr-only">{{ t('common.opensNewTab') }}</span>
+              </a>
+            </h3>
+            <p>{{ t(`docs.${doc.key}Body`) }}</p>
+          </div>
+          <p v-if="doc.figure" class="doc-figure fig">{{ doc.figure }}</p>
+        </li>
       </ul>
     </section>
+
+    <p class="muted docs-note">{{ t('docs.reportsNote', { date: day(summary.ranOn) }) }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-// Documentation overview page
+// 문서 허브: 계산 방법, API, 검증 보고서, 저장소 문서로 가는 목록
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FileJson, BookOpen, Gauge, ClipboardCheck, ExternalLink } from 'lucide-vue-next'
+import { BookOpen, Braces, ClipboardCheck, ExternalLink, FileJson, Gauge, GitBranch, Network, Sigma, UserRound } from 'lucide-vue-next'
 import TitleBlock from '@/components/pad/TitleBlock.vue'
+import summary from '@/reports/summary.json'
+import { formatNumber, formatSessionDay } from '@/utils/localeFormat'
 
-const { t } = useI18n()
+const REPOSITORY = 'https://github.com/cskwork/FinancialLab/blob/main'
 
-// 문서 제목·설명·링크 문구는 docs.{key}Title/Body/Link 키에서 가져온다
-const docs = [
-  { key: 'openapi', href: '/docs/openapi.json', icon: FileJson },
-  { key: 'javadoc', href: '/docs/apidocs/index.html', icon: BookOpen },
-  { key: 'coverage', href: '/docs/coverage/index.html', icon: Gauge },
-  { key: 'tests', href: '/docs/tests/index.html', icon: ClipboardCheck }
-]
+const { t, locale } = useI18n()
+
+const day = (value: string) => formatSessionDay(value, locale.value)
+
+// 제목과 설명은 docs.{key}Title/Body 키에서 가져온다
+const groups = computed(() => [
+  {
+    key: 'learn',
+    documents: [
+      { key: 'methods', href: '/docs/methods', inApp: true, icon: Sigma, figure: '' },
+      { key: 'guide', href: `${REPOSITORY}/docs/USER-GUIDE.md`, inApp: false, icon: UserRound, figure: '' }
+    ]
+  },
+  {
+    key: 'api',
+    documents: [
+      { key: 'playground', href: '/api-playground', inApp: true, icon: Braces, figure: '' },
+      { key: 'openapi', href: '/docs/openapi.json', inApp: false, icon: FileJson, figure: '' },
+      { key: 'javadoc', href: '/docs/apidocs/index.html', inApp: false, icon: BookOpen, figure: '' }
+    ]
+  },
+  {
+    key: 'evidence',
+    documents: [
+      {
+        key: 'tests',
+        href: '/docs/tests',
+        inApp: true,
+        icon: ClipboardCheck,
+        figure: t('docs.testsFigure', { count: summary.backendTests + summary.frontendTests, failed: summary.failed })
+      },
+      {
+        key: 'coverage',
+        href: '/docs/coverage',
+        inApp: true,
+        icon: Gauge,
+        figure: t('docs.coverageFigure', { percent: formatNumber((summary.lines.covered / summary.lines.total) * 100, locale.value, 1) })
+      }
+    ]
+  },
+  {
+    key: 'design',
+    documents: [
+      { key: 'architecture', href: `${REPOSITORY}/docs/architecture.md`, inApp: false, icon: Network, figure: '' },
+      { key: 'decisions', href: `${REPOSITORY}/docs/adr/README.md`, inApp: false, icon: GitBranch, figure: '' }
+    ]
+  }
+])
 </script>
 
 <style scoped>
-.docs-index {
+.docs-group {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: var(--space-6);
   border-top: 2px solid var(--rule-strong);
 }
 
-.doc-row {
+.docs-group + .docs-group {
+  margin-top: var(--space-8);
+}
+
+.docs-group h2 {
+  padding-top: var(--space-5);
+}
+
+.docs-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs-group li {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  gap: var(--space-5);
-  align-items: center;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
   padding: var(--space-5) 0;
-  border-bottom: 1px solid var(--rule);
+}
+
+.docs-group li + li {
+  border-top: 1px solid var(--rule);
 }
 
 .doc-icon {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+  align-self: start;
 }
 
-.doc-text h2 {
-  margin-bottom: var(--space-1);
+.doc-text h3 {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.doc-text h3 a svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -1px;
 }
 
 .doc-text p {
   margin: 0;
+  max-width: var(--measure);
   color: var(--ink-2);
 }
 
-.doc-link svg {
-  width: 16px;
-  height: 16px;
+.doc-figure {
+  margin: 0;
 }
 
-.notes ul {
-  padding-left: var(--space-5);
-  display: grid;
-  gap: var(--space-2);
+.docs-note {
+  margin: var(--space-8) 0 0;
 }
 
-.notes {
-  margin-top: var(--space-12);
-}
+@media (max-width: 720px) {
+  .docs-group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
 
-@media (max-width: 640px) {
-  .doc-row {
+  .docs-group li {
     grid-template-columns: 24px minmax(0, 1fr);
   }
 
-  .doc-link {
+  .doc-figure {
     grid-column: 2;
-    justify-self: start;
   }
 }
 </style>

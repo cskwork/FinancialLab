@@ -17,7 +17,7 @@
       </template>
     </TitleBlock>
 
-    <LoadingSpinner v-if="isLoading" fullscreen :message="t('dashboard.loadingPortfolio')" />
+    <LoadingSpinner v-if="isLoading" :message="t('dashboard.loadingPortfolio')" />
 
     <EmptySheet v-else-if="!authStore.isAuthenticated">
       {{ t('dashboard.pleaseLogin') }}
@@ -40,7 +40,6 @@
         {{ t('dashboard.sampleNotice') }}
         <template v-if="pricedThrough">{{ t('dashboard.pricedThrough', { date: formatSessionDay(pricedThrough, locale) }) }}</template>
       </p>
-      <p v-if="sampleAutoSelected" class="sample-notice" role="status">{{ t('dashboard.sampleAutoSelected') }}</p>
 
       <div v-if="loadError" class="load-error" role="alert">
         <p>{{ loadError }}</p>
@@ -78,6 +77,7 @@
           :report="analyticsStore.performance"
           :status="analyticsStore.error ? 'failed' : analyticsStore.performanceStatus"
           :total-value="analyticsStore.error ? null : holdingsValue"
+          :cash="transactionStore.cashLedger.balance"
         />
 
         <div class="dash-grid">
@@ -199,9 +199,11 @@
             <ol v-else class="tx-lines">
               <li v-for="tx in recentTransactions" :key="tx.id" class="tx-line">
                 <span class="tx-type" :class="`tx-${tx.type.toLowerCase()}`">{{ transactionTypeLabel(tx.type) }}</span>
-                <span class="tx-symbol">{{ tx.symbol ?? '—' }}</span>
-                <span class="tx-qty fig">{{ tx.qty ? `${tx.qty} ${t('dashboard.sharesUnit')}` : '' }}</span>
-                <span class="tx-price fig">{{ tx.price ? formatUsd(tx.price, locale) : '' }}</span>
+                <span class="tx-symbol">{{ isCashMovement(tx.type) ? '' : tx.symbol }}</span>
+                <span class="tx-qty fig">
+                  {{ isCashMovement(tx.type) || tx.qty === undefined ? '' : t('dashboard.sharesAt', { count: formatShares(tx.qty, locale), price: formatUsd(tx.price ?? 0, locale) }) }}
+                </span>
+                <span class="tx-amount fig">{{ netAmount(tx) === null ? '' : formatUsd(netAmount(tx)!, locale) }}</span>
                 <span class="tx-date fig">{{ formatDateTime(tx.timestamp, locale) }}</span>
               </li>
             </ol>
@@ -211,11 +213,6 @@
     </div>
   </div>
 </template>
-
-<script lang="ts">
-// 예시 포트폴리오 자동 선택은 페이지 세션당 한 번만: 사용자가 빈 포트폴리오를 직접 고르면 다시 바꾸지 않는다
-let sampleAutoSelectChecked = false
-</script>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
@@ -228,6 +225,7 @@ import { useAnalyticsStore } from '@/stores/analyticsStore'
 import { useGoalPlanStore } from '@/stores/goalPlanStore'
 import { useConfigStore } from '@/stores/configStore'
 import { DEMO_EMAIL, ensureDemoPortfolio } from '@/utils/seedLoader'
+import { isCashMovement, netAmount } from '@/utils/cashLedger'
 import { logger } from '@/utils/logger'
 import { formatDateTime, formatNumber, formatSessionDay, formatShares, formatSignedUsd, formatUsd } from '@/utils/localeFormat'
 import { failureMessage, transactionTypeLabel } from '@/utils/localizedMessages'
@@ -252,7 +250,6 @@ const toast = useToast()
 
 const isLoading = ref(false)
 const isOpeningSample = ref(false)
-const sampleAutoSelected = ref(false)
 // 화면 오류는 키와 원문 사유로 보관해 언어를 바꿔도 현재 언어로 다시 그린다
 const sampleError = ref<{ key: string; detail?: string | null } | null>(null)
 const selectedPortfolioId = ref<number | null>(null)
@@ -318,24 +315,6 @@ function selectPortfolioById(portfolioId: number): boolean {
   return true
 }
 
-// 데모 계정의 첫 화면이 빈 포트폴리오면 시드된 예시 포트폴리오를 '선택'만 한다 (기존 포트폴리오에 데이터를 채우지 않음)
-async function autoSelectSamplePortfolio() {
-  // 사용자가 직접 고르거나 만든 빈 포트폴리오는 새로고침해도 그대로 둔다
-  if (sampleAutoSelectChecked || !configStore.isMockMode || !isDemoAccount.value || portfolioStore.hasSavedSelection()) return
-  sampleAutoSelectChecked = true
-  if (transactionStore.transactions.length > 0) return
-
-  const { demoPortfolioId } = await ensureDemoPortfolio()
-  if (demoPortfolioId === portfolioStore.currentPortfolio?.id) return
-  if (!portfolioStore.portfolios.some((p) => p.id === demoPortfolioId)) {
-    await portfolioStore.fetchPortfolios()
-  }
-  if (selectPortfolioById(demoPortfolioId)) {
-    sampleAutoSelected.value = true
-    await loadPortfolio(demoPortfolioId)
-  }
-}
-
 // 데이터 로드
 async function loadData() {
   if (!authStore.isAuthenticated) {
@@ -353,7 +332,6 @@ async function loadData() {
     // 현재 포트폴리오가 있으면 거래 내역 조회
     if (portfolioStore.currentPortfolio) {
       await loadPortfolio(portfolioStore.currentPortfolio.id)
-      await autoSelectSamplePortfolio()
     }
   } catch (error) {
     console.error('Failed to load data:', error)
@@ -366,14 +344,12 @@ async function loadData() {
 // 포트폴리오 변경
 async function handlePortfolioChange() {
   if (selectedPortfolioId.value && selectPortfolioById(selectedPortfolioId.value)) {
-    sampleAutoSelected.value = false
     await loadPortfolio(selectedPortfolioId.value)
   }
 }
 
 // 관리 창에서 만들기·선택·삭제로 현재 포트폴리오가 바뀐 경우
 async function handleManagedChange() {
-  sampleAutoSelected.value = false
   sampleError.value = null
   const current = portfolioStore.currentPortfolio
   if (current) await loadPortfolio(current.id)
@@ -390,7 +366,7 @@ async function openSamplePortfolio() {
   sampleError.value = null
 
   try {
-    const { demoPortfolioId } = await ensureDemoPortfolio()
+    const { demoPortfolioId } = await ensureDemoPortfolio(configStore.locale)
 
     if (!isDemoAccount.value) {
       authStore.logout()
@@ -410,7 +386,6 @@ async function openSamplePortfolio() {
       sampleError.value = { key: 'dashboard.sampleLoadFailed' }
       return
     }
-    sampleAutoSelected.value = false
     await loadPortfolio(demoPortfolioId)
   } catch (error) {
     logger.error('Failed to open sample portfolio', error)
@@ -570,7 +545,7 @@ onMounted(() => {
 
 .tx-line {
   display: grid;
-  grid-template-columns: 5.5rem 4rem minmax(0, 1fr) 6rem max-content;
+  grid-template-columns: 5.5rem 4rem minmax(0, 1fr) 6.5rem max-content;
   gap: var(--space-4);
   align-items: baseline;
   padding: var(--space-3) 0;
@@ -585,12 +560,12 @@ onMounted(() => {
   text-transform: uppercase;
 }
 
-.tx-sell {
+.tx-sell,
+.tx-withdraw {
   color: var(--red-pencil);
 }
 
-.tx-deposit,
-.tx-withdraw {
+.tx-deposit {
   color: var(--blue-pencil);
 }
 
@@ -598,9 +573,13 @@ onMounted(() => {
   font-weight: 600;
 }
 
-.tx-qty,
-.tx-price {
+.tx-qty {
   color: var(--ink-2);
+  text-align: right;
+}
+
+.tx-amount {
+  font-weight: 600;
   text-align: right;
 }
 
@@ -628,14 +607,14 @@ onMounted(() => {
   .tx-line {
     grid-template-columns: auto auto minmax(0, 1fr);
     grid-template-areas:
-      'type symbol price'
+      'type symbol amount'
       'qty qty date';
     row-gap: var(--space-1);
   }
 
   .tx-type { grid-area: type; }
   .tx-symbol { grid-area: symbol; }
-  .tx-price { grid-area: price; }
+  .tx-amount { grid-area: amount; }
   .tx-qty { grid-area: qty; text-align: left; }
   .tx-date { grid-area: date; min-width: 0; }
 }

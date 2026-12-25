@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import ko from './ko.json'
 import en from './en.json'
@@ -30,6 +32,15 @@ const sources = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../**/*.spec.ts
 }) as Record<string, string>
 
 describe('locale files', () => {
+  it('label a repository document "(Korean)" only when it is written in Korean', () => {
+    const labels = { 'USER-GUIDE.md': en.docs.guideTitle, 'architecture.md': en.docs.architectureTitle, 'adr/README.md': en.docs.decisionsTitle }
+    for (const [file, label] of Object.entries(labels)) {
+      const text = readFileSync(resolve(import.meta.dirname, '../../../docs', file), 'utf8')
+      const korean = text.match(/[가-힣]/g)?.length ?? 0
+      const latin = text.match(/[A-Za-z]/g)!.length
+      expect(label.includes('(Korean)'), file).toBe(korean > latin / 2)
+    }
+  })
   it('describes FIFO average cost as including buy fees in every locale', () => {
     expect(en.dashboard.tableHint).toContain('includes buy fees')
     expect(en.terms.avgCost).toContain('including buy fees')

@@ -87,6 +87,29 @@ class PlanServiceTest {
         assertThatThrownBy(() -> service.delete(5, 7)).isInstanceOf(ApiException.class);
         verify(plans, never()).delete(any());
     }
+    @Test void updateReplacesFieldsAndCanReopenAnEndedPlan() {
+        Plan plan = new Plan(2, "AAPL", BigDecimal.TEN, PlanInterval.MONTHLY, START, START.plusSeconds(60), true);
+        when(plans.findById(5L)).thenReturn(Optional.of(plan));
+        Instant start = START.plusSeconds(5);
+        assertThat(service.update(5, 7, new PlanService.RevisePlan("SPY", BigDecimal.ONE, PlanInterval.WEEKLY, start, null, false)))
+                .isSameAs(plan);
+        verify(portfolios).lockOwned(2, 7);
+        assertThat(plan.getSymbol()).isEqualTo("SPY");
+        assertThat(plan.getAmountPerInterval()).isEqualByComparingTo(BigDecimal.ONE);
+        assertThat(plan.getInterval()).isEqualTo(PlanInterval.WEEKLY);
+        assertThat(plan.getStartDate()).isEqualTo(start);
+        assertThat(plan.getEndDate()).isNull();
+        assertThat(plan.isActive()).isFalse();
+    }
+    @Test void unownedOrMissingPlanIsNotUpdated() {
+        var revision = new PlanService.RevisePlan("SPY", BigDecimal.ONE, PlanInterval.WEEKLY, START, null, false);
+        assertThatThrownBy(() -> service.update(6, 7, revision)).isInstanceOf(ApiException.class);
+        Plan plan = plan();
+        when(plans.findById(5L)).thenReturn(Optional.of(plan));
+        doThrow(ApiException.notFound()).when(portfolios).lockOwned(2, 7);
+        assertThatThrownBy(() -> service.update(5, 7, revision)).isInstanceOf(ApiException.class);
+        assertThat(plan.getSymbol()).isEqualTo("AAPL");
+    }
     private PlanService.CreatePlan command(long id, Boolean active) {
         return new PlanService.CreatePlan(id, "AAPL", BigDecimal.TEN, PlanInterval.MONTHLY, START, null, active);
     }

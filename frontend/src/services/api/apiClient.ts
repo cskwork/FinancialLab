@@ -31,15 +31,17 @@ import type {
   HoldingResponse,
   GoalResponse,
   CreateGoalRequest,
+  UpdateGoalRequest,
   PlanResponse,
   CreatePlanRequest,
+  UpdatePlanRequest,
   MetricSnapshotResponse,
   CandleResponse,
   MarketDataQuery
 } from './schemas'
 
 interface LiveRequestOptions<T> {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   path: string
   token?: string | null
   body?: unknown
@@ -199,9 +201,11 @@ export interface ApiClientInterface {
   getPortfolioMetrics(portfolioId: number, token?: string | null): Promise<ApiResponse<MetricSnapshotResponse>>
   getGoals(portfolioId: number, token?: string | null): Promise<ApiResponse<GoalResponse[]>>
   createGoal(request: CreateGoalRequest, token?: string | null): Promise<ApiResponse<GoalResponse>>
+  updateGoal(id: number, request: UpdateGoalRequest, token?: string | null): Promise<ApiResponse<GoalResponse>>
   deleteGoal(id: number, token?: string | null): Promise<ApiResponse<void>>
   getPlans(portfolioId: number, token?: string | null): Promise<ApiResponse<PlanResponse[]>>
   createPlan(request: CreatePlanRequest, token?: string | null): Promise<ApiResponse<PlanResponse>>
+  updatePlan(id: number, request: UpdatePlanRequest, token?: string | null): Promise<ApiResponse<PlanResponse>>
   deletePlan(id: number, token?: string | null): Promise<ApiResponse<void>>
   getMarketData(query: MarketDataQuery, token?: string | null): Promise<ApiResponse<CandleResponse[]>>
 }
@@ -306,7 +310,7 @@ export const apiClient: ApiClientInterface = {
   async getTransactions(portfolioId, token, query) {
     const config = useConfigStore()
     if (config.isMockMode) {
-      return mockApiClient.getTransactions(portfolioId)
+      return mockApiClient.getTransactions(portfolioId, query)
     }
 
     return liveRequest<TransactionResponse[]>({
@@ -410,6 +414,21 @@ export const apiClient: ApiClientInterface = {
     })
   },
 
+  async updateGoal(id, request, token) {
+    const config = useConfigStore()
+    if (config.isMockMode) {
+      return mockApiClient.updateGoal(id, request)
+    }
+
+    return liveRequest<GoalResponse>({
+      method: 'PUT',
+      path: `/v1/goals/${id}`,
+      token,
+      body: request,
+      schema: GoalResponseSchema
+    })
+  },
+
   async deleteGoal(id, token) {
     const config = useConfigStore()
     if (config.isMockMode) {
@@ -446,6 +465,21 @@ export const apiClient: ApiClientInterface = {
     return liveRequest<PlanResponse>({
       method: 'POST',
       path: `/v1/portfolios/${request.portfolioId}/plans`,
+      token,
+      body: request,
+      schema: PlanResponseSchema
+    })
+  },
+
+  async updatePlan(id, request, token) {
+    const config = useConfigStore()
+    if (config.isMockMode) {
+      return mockApiClient.updatePlan(id, request)
+    }
+
+    return liveRequest<PlanResponse>({
+      method: 'PUT',
+      path: `/v1/plans/${id}`,
       token,
       body: request,
       schema: PlanResponseSchema

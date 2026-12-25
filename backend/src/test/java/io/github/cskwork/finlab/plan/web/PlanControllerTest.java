@@ -95,6 +95,24 @@ class PlanControllerTest {
         verify(service).delete(5, 7);
     }
 
+    @Test void updateMapsEveryFieldAndKeepsTheDateRule() throws Exception {
+        var plan = new Plan(2, "SPY", new BigDecimal("50"), PlanInterval.WEEKLY, START, null, false);
+        ReflectionTestUtils.setField(plan, "id", 5L);
+        when(service.update(eq(5L), eq(7L), any())).thenReturn(plan);
+        mvc.perform(put("/v1/plans/5").contentType(MediaType.APPLICATION_JSON).content("""
+                {"symbol":"SPY","amountPerInterval":50,"interval":"WEEKLY","startDate":"2026-01-01T00:00:00Z","isActive":false}
+                """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isActive").value(false));
+        verify(service).update(5, 7, new PlanService.RevisePlan("SPY", new BigDecimal("50"), PlanInterval.WEEKLY, START, null, false));
+        mvc.perform(put("/v1/plans/5").contentType(MediaType.APPLICATION_JSON).content("""
+                {"symbol":"SPY","amountPerInterval":50,"interval":"WEEKLY","startDate":"2026-01-01T00:00:00Z",
+                 "endDate":"2025-12-31T00:00:00Z","isActive":true}
+                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.fieldErrors.endDate").value("endDate must be on or after startDate"));
+        verifyNoMoreInteractions(service);
+    }
+
     private HandlerMethodArgumentResolver currentUser() {
         return new HandlerMethodArgumentResolver() {
             @Override public boolean supportsParameter(MethodParameter parameter) {

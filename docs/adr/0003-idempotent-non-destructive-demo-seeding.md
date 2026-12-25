@@ -18,7 +18,8 @@ own portfolios in the same IndexedDB, and several tabs can start at once.
 - Check each dataset separately against actual IndexedDB rows. A `localStorage` flag (`finlab_demo_seed_v1`) is
   written but never trusted as proof that rows exist.
 - Load candles only when the `candles` table is empty, re-checking inside a Dexie `rw` transaction.
-- Put sample transactions in a dedicated portfolio (`FinLab 샘플 포트폴리오 (2024)`). Reuse it, or any portfolio that
+- Put sample transactions in a dedicated portfolio (`FinLab 샘플 포트폴리오 (2024)`, or `FinLab sample portfolio (2024)` when the display language is English at
+  creation). Reuse it, or any portfolio that
   already contains every sample row (matched by a content key), instead of creating duplicates. Never clear or edit
   other portfolios.
 - Run user/portfolio/transaction/goal/plan seeding in one Dexie transaction, and share one in-flight promise

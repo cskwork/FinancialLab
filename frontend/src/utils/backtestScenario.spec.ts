@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasScenarioQuery, invalidFields, scenarioFromQuery, scenarioToQuery, type BacktestScenario } from './backtestScenario'
+import { capitalForEveryPurchase, hasScenarioQuery, invalidFields, scenarioFromQuery, scenarioToQuery, type BacktestScenario } from './backtestScenario'
 
 const scenario: BacktestScenario = {
   symbol: 'SPY', interval: 'MONTHLY', dcaAmount: 100, capital: 400, startDate: '2024-01-02', endDate: '2024-04-01'
@@ -42,5 +42,21 @@ describe('invalidFields', () => {
     expect(invalidFields({ ...scenario, capital: '' as unknown as number, dcaAmount: 0 })).toEqual(['capital', 'dcaAmount'])
     expect(invalidFields({ ...scenario, startDate: '2024-04-01', capital: 2e9 })).toEqual(['dates', 'capital'])
     expect(invalidFields({ ...scenario, endDate: '' })).toEqual(['dates'])
+  })
+})
+
+describe('capitalForEveryPurchase', () => {
+  const sessions = ['2024-01-02', '2024-01-31', '2024-02-01', '2024-03-01']
+
+  it('covers one purchase per month in the period', () => {
+    expect(capitalForEveryPurchase(sessions, 'MONTHLY', 100)).toBe(300)
+  })
+
+  it('falls back to a single purchase when the period has no sessions, so the period is reported instead of the amount', () => {
+    expect(capitalForEveryPurchase([], 'MONTHLY', 100)).toBe(100)
+  })
+
+  it('never exceeds the largest amount the form accepts', () => {
+    expect(capitalForEveryPurchase(sessions, 'MONTHLY', 1_000_000_000)).toBe(1_000_000_000)
   })
 })

@@ -1,0 +1,112 @@
+/* FinLab pad colours for the generated Javadoc. Values match src/styles/tokens.css. */
+:root {
+  color-scheme: light dark;
+  --body-font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --block-font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --code-font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  --body-font-size: 16px;
+  --code-font-size: 15px;
+  --body-text-color: #1b221e;
+  --block-text-color: #1b221e;
+  --body-background-color: #e5eed8;
+  --section-background-color: #eef4e5;
+  --detail-background-color: #eef4e5;
+  --navbar-background-color: #1c2a21;
+  --navbar-text-color: #e5eed8;
+  --subnav-background-color: #d8e4c8;
+  --selected-background-color: #e5eed8;
+  --selected-text-color: #1b221e;
+  --selected-link-color: #1d4a94;
+  --even-row-color: #eef4e5;
+  --odd-row-color: #e5eed8;
+  --title-color: #1b221e;
+  --link-color: #1d4a94;
+  --link-color-active: #1b221e;
+  --snippet-background-color: #eef4e5;
+  --border-color: #9fb391;
+  --table-border-color: #1b221e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --body-text-color: #f1f6fc;
+    --block-text-color: #f1f6fc;
+    --body-background-color: #0f3257;
+    --section-background-color: #154072;
+    --detail-background-color: #154072;
+    --navbar-background-color: #081d35;
+    --navbar-text-color: #eaf2fb;
+    --subnav-background-color: #0b2847;
+    --selected-background-color: #0f3257;
+    --selected-text-color: #f1f6fc;
+    --selected-link-color: #ffe38a;
+    --even-row-color: #154072;
+    --odd-row-color: #0f3257;
+    --title-color: #f1f6fc;
+    --link-color: #ffe38a;
+    --link-color-active: #f1f6fc;
+    --snippet-background-color: #154072;
+    --border-color: #48678a;
+    --table-border-color: #f1f6fc;
+  }
+}
+
+main {
+  max-width: 78rem;
+  line-height: 1.55;
+}
+
+main .block > p,
+main .block > ul {
+  max-width: 72ch;
+}
+
+main .block li {
+  margin-block: 0.4em;
+}
+
+a:link,
+a:visited,
+main a:hover,
+main a:focus {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.top-nav a:link,
+.top-nav a:visited {
+  color: var(--navbar-text-color);
+}
+
+.nav-list li {
+  text-transform: none;
+}
+
+div.summary-table,
+div.details-table {
+  overflow-wrap: anywhere;
+}
+
+main a code {
+  overflow-wrap: anywhere;
+}
+
+/* FinLab describes its packages in the overview text, so the generated description column stays empty */
+#all-packages-table .col-last {
+  display: none;
+}
+
+#all-packages-table .summary-table {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+div.table-tabs > button {
+  min-height: 40px;
+}
+
+.header,
+.inheritance,
+.type-signature,
+.member-signature {
+  overflow-wrap: anywhere;
+}

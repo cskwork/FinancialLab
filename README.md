@@ -10,7 +10,7 @@
 
 ## 해결하는 문제
 
-FIFO 원가, 샤프 비율, 적립식(DCA) 대 일시불 비교는 개념은 단순하지만 직접 숫자를 넣어 보기 어렵습니다. FinLab은 샘플 포트폴리오(AAPL·SPY, 거래 10건)에서 거래를 추가·삭제하거나 CSV로 가져오면 평가액·취득 원가 차트, 실현·미실현 손익, 매도마다 쓰인 FIFO 로트가 어떻게 바뀌는지 보여 줍니다. 백테스트는 적립식과 일시 매수에 같은 시작 자금을 주고 최종 가치를 비교합니다. 서버 쪽에서는 동시에 들어온 매도 두 건이 같은 주식을 이중으로 팔지 못하게 원장 불변식을 PostgreSQL 잠금으로 지키는 것이 핵심 문제입니다.
+FIFO 원가, 샤프 비율, 적립식(DCA) 대 일시불 비교는 개념은 단순하지만 직접 숫자를 넣어 보기 어렵습니다. FinLab은 샘플 포트폴리오(AAPL·SPY, 거래 10건)에서 거래를 추가·삭제하거나 CSV로 가져오면 평가액·취득 원가 차트, 실현·미실현 손익, 매도마다 쓰인 FIFO 로트가 어떻게 바뀌는지 보여 줍니다. 백테스트는 적립식과 일시 매수에 같은 시작 자금을 주고 최종 가치를 비교합니다. `/docs/methods`에서는 예제 숫자를 바꾸면서 계산 규칙을 따라가 볼 수 있습니다. 서버 쪽에서는 동시에 들어온 매도 두 건이 같은 주식을 이중으로 팔지 못하게 원장 불변식을 PostgreSQL 잠금으로 지키는 것이 핵심 문제입니다.
 
 ## 아키텍처
 
@@ -94,29 +94,40 @@ npm run build        # vue-tsc 타입 검사 + vite build
 
 ## 테스트
 
-2026-10-28 기준, 모두 통과 / 0 실패 / 0 건너뜀.
+2026-12-25 기준, 모두 통과 / 0 실패 / 0 건너뜀. 어떤 테스트가 무엇을 확인하는지는 앱의 `/docs/tests`에서 볼 수 있습니다.
 
 | 대상 | 명령 | 결과 |
 |------|------|------|
-| 백엔드 | `cd backend && ./mvnw -B clean verify` | **225 통과** (Surefire XML 34개) |
-| 백엔드 커버리지 | JaCoCo (`backend/target/site/jacoco/`) | 전체 라인 **98.87%** (790/799), 분기 89.85% (301/335); application+domain 라인 **99.59%** (485/487) |
-| 프론트엔드 | `cd frontend && npm test -- --run` | **219 통과**, 테스트 파일 23개 (2026-12-23) |
+| 백엔드 | `cd backend && ./mvnw -B clean verify` | **231 통과** (Surefire XML 34개) |
+| 백엔드 커버리지 | JaCoCo (`backend/target/site/jacoco/`) | 전체 라인 **98.91%** (820/829), 분기 89.85% (301/335); application+domain 라인 **99.61%** (508/510) |
+| 프론트엔드 | `cd frontend && npm test -- --run` | **320 통과**, 테스트 파일 34개 |
 | 계약 (실제 응답) | `FINLAB_CONTRACT_ACTUAL_DIR=../backend/target/contract-actual npm test -- --run src/services/api/contract.spec.ts` | **38 통과** (예시 18 + 실제 응답 18 + 누락 검사 2) |
 
-백엔드 225개의 계층별 내역:
+백엔드 231개의 계층별 내역:
 
 | 계층 | 테스트 | 내용 |
 |------|------:|------|
 | domain | 47 | FIFO 원장, 지표 계산, 엔티티 규칙 |
-| application | 101 | 서비스 실패 경로, 멱등성, 로그인 제한 |
-| web | 26 | MVC 슬라이스(검증, ProblemDetail, 보안), 응답 매핑 |
+| application | 105 | 서비스 실패 경로, 멱등성, 로그인 제한 |
+| web | 28 | MVC 슬라이스(검증, ProblemDetail, 보안), 응답 매핑 |
 | integration | 21 | 실제 PostgreSQL: Flyway, 로그인, CRUD, 동시 매도, 멱등 재생·만료 |
 | common/security | 13 | 요청 ID, 예외 처리기, JWT 설정 |
 | architecture | 8 | ArchUnit 계층·순환 규칙 |
 | persistence | 6 | SQL 필터 |
 | config | 3 | `FinLabProperties`, JWT 속성 검증 |
 
-출처: 백엔드 수치는 [backend/docs/verification-2026-10-28.md](backend/docs/verification-2026-10-28.md)와 `backend/target/surefire-reports`, `backend/target/site/jacoco/index.html`, 프론트엔드 219개는 2026-12-23 `npm test -- --run` 직접 실행 결과입니다. Docker/Testcontainers로 돌리는 테스트는 0개입니다. 실행 중인 서버에 대한 HTTP 스모크 기록은 [backend/docs/smoke-2026-10-28.txt](backend/docs/smoke-2026-10-28.txt)에 있습니다.
+출처: 2026-12-25에 로컬에서 직접 실행한 `backend/target/surefire-reports`, `backend/target/site/jacoco/jacoco.xml`, Vitest JSON 결과입니다. 이전 백엔드 검증 기록은 [backend/docs/verification-2026-10-28.md](backend/docs/verification-2026-10-28.md)에 있습니다. Docker/Testcontainers로 돌리는 테스트는 0개입니다. 실행 중인 서버에 대한 HTTP 스모크 기록은 [backend/docs/smoke-2026-10-28.txt](backend/docs/smoke-2026-10-28.txt)에 있습니다.
+
+### 보고서 갱신
+
+앱의 `/docs/tests`, `/docs/coverage`, `/docs/apidocs/`는 실행 결과를 저장소에 커밋해 둔 자료이며 자동으로 갱신되지 않습니다. 다음 순서로 다시 만듭니다.
+
+```bash
+(cd backend && ./mvnw -B clean verify javadoc:javadoc)
+cd frontend
+npm test -- --run --reporter=json --outputFile=node_modules/.tmp/vitest.json
+node scripts/build-reports.mjs   # src/reports/*.json, public/docs/apidocs/
+```
 
 CI(`.github/workflows/ci.yml`)는 PR과 `main` push마다 프론트엔드 빌드·테스트와 백엔드 `verify` + 실제 응답 계약 검사를 실행합니다. 백엔드 CI 잡은 아직 GitHub에서 실행된 적이 없습니다(로컬에서만 확인).
 
@@ -126,7 +137,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main` push마다 프론트엔드 빌드
 - **샘플 시세만** 있습니다: 2024-01-02 ~ 2024-04-01, AAPL·MSFT·NVDA·QQQ·SPY 5종 번들 CSV(`frontend/public/data/ohlcv/`, 백엔드는 같은 데이터를 `V3__seed_sample_market_data.sql`로 적재).
 - **인증**: 리프레시 토큰, 토큰 폐기, 회원 가입, 비밀번호 찾기가 없습니다. 프론트엔드는 토큰을 `localStorage`에 보관합니다.
 - **로그인 제한기는 프로세스 로컬**입니다. 인스턴스가 여러 개면 공유 저장소나 엣지 제한이 필요합니다. 프록시 뒤에서는 피어 IP 하나를 방문자들이 함께 쓰게 됩니다(`forward-headers-strategy: none`).
-- **Vue 클라이언트는 `Idempotency-Key`를 보내지 않습니다.** 멱등성은 curl·스모크 같은 API 호출자만 씁니다.
+- Vue 클라이언트는 거래 생성에 `Idempotency-Key`를 보내고, 실패한 같은 요청을 다시 보낼 때 같은 키를 씁니다. 키는 메모리에만 있으므로 새로고침하면 새 키가 만들어집니다.
 - 한 포트폴리오의 쓰기는 직렬화되고, 쓰기마다 원장 전체를 재생합니다(원장 길이에 선형). 거래 목록은 최신순 기본 1000행 상한이며 `X-Total-Count`로 전체 일치 행 수를 알립니다. 커서는 없습니다.
 - 지표는 mock과 같은 의미를 유지합니다: 현재 시가 가중치, 현금 0, `pnlYTD`는 올해가 아니라 전체 샘플 기간 복리입니다.
 - 대시보드의 성과 차트는 브라우저가 거래 목록과 번들 샘플 종가로 계산합니다. live 모드에서 거래가 목록 상한(기본 1000행)을 넘어 보유 수량과 맞지 않으면 차트를 표시하지 않습니다.

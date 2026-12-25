@@ -36,6 +36,16 @@ public class Plan {
         this.endDate = endDate;
         this.active = active;
     }
+    /** Replaces every editable field; the owning portfolio never changes. A null end date means open-ended. */
+    public void revise(String symbol, BigDecimal amountPerInterval, PlanInterval interval,
+                       Instant startDate, Instant endDate, boolean active) {
+        this.symbol = symbol;
+        this.amountPerInterval = amountPerInterval;
+        this.interval = interval;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.active = active;
+    }
     public Long getId() { return id; }
     public long getPortfolioId() { return portfolioId; }
     public String getSymbol() { return symbol; }

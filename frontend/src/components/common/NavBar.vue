@@ -37,7 +37,7 @@
             </router-link>
           </li>
           <li>
-            <router-link to="/docs" class="appendix-link" active-class="active" @click="closeMenu">
+            <router-link to="/docs" class="appendix-link" :class="{ active: route.path.startsWith('/docs') }" @click="closeMenu">
               {{ t('nav.docs') }}
             </router-link>
           </li>
@@ -84,6 +84,20 @@
                 </button>
                 <p id="backend-mode-hint" class="hint">{{ t('nav.backendHint') }}</p>
               </template>
+              <template v-if="configStore.isMockMode">
+                <ConfirmStrip
+                  v-if="confirmingErase"
+                  :message="t('nav.eraseConfirm')"
+                  :confirm-label="t('nav.eraseAction')"
+                  :busy="erasing"
+                  @confirm="handleErase"
+                  @cancel="cancelErase"
+                />
+                <button v-else type="button" class="btn btn--sm btn--danger" ref="eraseRef" @click="confirmingErase = true">
+                  <Eraser aria-hidden="true" />
+                  {{ t('nav.erase') }}
+                </button>
+              </template>
             </div>
           </details>
 
@@ -105,10 +119,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, nextTick, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Menu, X, Settings2, PlugZap, LogOut, LogIn } from 'lucide-vue-next'
+import { Eraser, Menu, X, Settings2, PlugZap, LogOut, LogIn } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/authStore'
 import { usePortfolioStore } from '@/stores/portfolioStore'
 import { useTransactionStore } from '@/stores/transactionStore'
@@ -116,6 +130,9 @@ import { useGoalPlanStore } from '@/stores/goalPlanStore'
 import { useAnalyticsStore } from '@/stores/analyticsStore'
 import { useConfigStore, type BackendMode } from '@/stores/configStore'
 import { useToast } from '@/composables/useToast'
+import { eraseBrowserData } from '@/services/db/eraseBrowserData'
+import { logger } from '@/utils/logger'
+import ConfirmStrip from './ConfirmStrip.vue'
 import LocaleSelect from './LocaleSelect.vue'
 
 const router = useRouter()
@@ -131,6 +148,9 @@ const toast = useToast()
 
 const menuOpen = ref(false)
 const settingsRef = ref<HTMLDetailsElement | null>(null)
+const confirmingErase = ref(false)
+const erasing = ref(false)
+const eraseRef = ref<HTMLButtonElement | null>(null)
 
 const sheets = [
   { to: '/dashboard', no: '01', label: 'nav.dashboard' },
@@ -158,6 +178,7 @@ function closeMenu() {
 
 function closeSettings() {
   if (settingsRef.value) settingsRef.value.open = false
+  confirmingErase.value = false
 }
 
 // 로그아웃 처리
@@ -181,9 +202,29 @@ function handleConnectLive() {
   toast.success(t('nav.liveConnecting'))
 }
 
+async function cancelErase() {
+  confirmingErase.value = false
+  await nextTick()
+  eraseRef.value?.focus()
+}
+
+/** 저장소를 비운 뒤 첫 화면부터 다시 불러와 샘플 데이터로 시작한다 */
+async function handleErase() {
+  erasing.value = true
+  try {
+    await eraseBrowserData()
+    window.location.assign('/')
+  } catch (error) {
+    logger.error('Failed to erase browser data', error)
+    toast.error(t('nav.eraseFailed'))
+    erasing.value = false
+  }
+}
+
 function handleDocumentClick(event: MouseEvent) {
   const el = settingsRef.value
-  if (el?.open && !el.contains(event.target as Node)) closeSettings()
+  // 누르자마자 사라지는 버튼도 있어 현재 DOM이 아니라 클릭이 지나온 경로로 판단한다
+  if (el?.open && !event.composedPath().includes(el)) closeSettings()
 }
 
 function handleKeydown(event: KeyboardEvent) {

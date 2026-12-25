@@ -48,6 +48,17 @@ export function formatDateTime(value: string | Date, locale: string): string {
   })
 }
 
+/** 좁은 칸에 쓰는 짧은 거래 시각 (숫자 날짜+시:분) */
+export function formatShortDateTime(value: string | Date, locale: string): string {
+  return new Date(value).toLocaleString(localeTag(locale), {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  })
+}
+
 /** 날짜만 (사용자 시간대 기준) */
 export function formatDate(value: string | Date, locale: string): string {
   return new Date(value).toLocaleDateString(localeTag(locale))

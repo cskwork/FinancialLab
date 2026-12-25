@@ -8,6 +8,7 @@ import { ref, computed } from 'vue'
 import { apiClient } from '@/services/api'
 import type { PortfolioResponse } from '@/services/api/schemas'
 import { useAuthStore } from './authStore'
+import { useConfigStore } from './configStore'
 
 export const usePortfolioStore = defineStore('portfolio', () => {
   const authStore = useAuthStore()
@@ -53,7 +54,11 @@ export const usePortfolioStore = defineStore('portfolio', () => {
           } catch {
             // storage unavailable
           }
-          currentPortfolio.value = selected ?? currentPortfolio.value ?? response.data[0]!
+          // 보고 있던 포트폴리오가 다른 탭이나 API 화면에서 지워졌으면 남아 있는 첫 번째로 바꾼다
+          const kept = response.data.find((p) => p.id === currentPortfolio.value?.id)
+          currentPortfolio.value = selected ?? kept ?? (await firstWithRecords(response.data)) ?? response.data[0]!
+        } else {
+          currentPortfolio.value = null
         }
       } else {
         error.value = response.error?.message ?? '포트폴리오 조회에 실패했습니다'
@@ -63,6 +68,19 @@ export const usePortfolioStore = defineStore('portfolio', () => {
     } finally {
       isLoading.value = false
     }
+  }
+
+  /**
+   * 고른 적이 없으면 기록이 있는 첫 포트폴리오를 연다. 데모 계정은 빈 'My Portfolio'가 먼저 만들어져 있어서,
+   * 어느 화면으로 들어와도 샘플이 보이게 한다. live 서버에는 추가 조회를 보내지 않는다.
+   */
+  async function firstWithRecords(candidates: PortfolioResponse[]): Promise<PortfolioResponse | undefined> {
+    if (!useConfigStore().isMockMode || candidates.length < 2) return undefined
+    for (const candidate of candidates) {
+      const transactions = await apiClient.getTransactions(candidate.id, authStore.token)
+      if (transactions.data?.length) return candidate
+    }
+    return undefined
   }
 
   /**
@@ -185,17 +203,6 @@ export const usePortfolioStore = defineStore('portfolio', () => {
   }
 
   /**
-   * 사용자가 고른 포트폴리오가 저장되어 있고 지금 그것을 보고 있는지
-   */
-  function hasSavedSelection(): boolean {
-    try {
-      return localStorage.getItem('selected_portfolio_id') === String(currentPortfolio.value?.id)
-    } catch {
-      return false
-    }
-  }
-
-  /**
    * 에러 클리어
    */
   function clearError() {
@@ -231,7 +238,6 @@ export const usePortfolioStore = defineStore('portfolio', () => {
     updatePortfolio,
     deletePortfolio,
     setCurrentPortfolio,
-    hasSavedSelection,
     clearError,
     reset
   }

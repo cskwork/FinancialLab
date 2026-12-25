@@ -12,7 +12,7 @@
       </div>
       <div class="presets-grid">
         <button
-          v-for="preset in PRESETS"
+          v-for="preset in EXAMPLE_SCENARIOS"
           :key="preset.symbol"
           type="button"
           class="preset-card"
@@ -31,7 +31,7 @@
         <div class="block-head">
           <h2 id="given-heading">{{ t('backtest.given') }}</h2>
         </div>
-        <form class="form-grid" novalidate @submit.prevent="runBacktest">
+        <form class="form-grid" novalidate @submit.prevent="runBacktest()">
           <div class="field">
             <label for="bt-symbol">
               {{ t('backtest.symbol') }}
@@ -177,6 +177,35 @@
           <SessionChart class="curve" :dates="run.sessions" :series="chartSeries" :label="t('backtest.chartLabel')">
             <template #caption>{{ t('backtest.chartCaption') }}</template>
           </SessionChart>
+
+          <details class="buys">
+            <summary>{{ t('backtest.buysHeading', { count: run.result.dcaStrategy.trades.length }, run.result.dcaStrategy.trades.length) }}</summary>
+            <div class="ledger-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t('backtest.buyDate') }}</th>
+                    <th scope="col" class="num">{{ t('backtest.buyPrice') }}</th>
+                    <th scope="col" class="num">{{ t('backtest.buyAmount') }}</th>
+                    <th scope="col" class="num">{{ t('backtest.buyShares') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="trade in run.result.dcaStrategy.trades" :key="trade.date">
+                    <td>{{ day(trade.date) }}</td>
+                    <td class="num">{{ formatUsd(trade.price, locale) }}</td>
+                    <td class="num">{{ formatUsd(trade.cost, locale) }}</td>
+                    <td class="num">{{ formatNumber(trade.shares, locale, 4) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+
+          <div class="result-foot">
+            <p>{{ t('backtest.limits') }}</p>
+            <CopyButton :label="t('backtest.copyLink')" :text="shareUrl" />
+          </div>
         </template>
 
         <EmptySheet v-else>
@@ -194,33 +223,29 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Play } from 'lucide-vue-next'
 import { candleRepository } from '@/services/db/repositories'
 import { useToast } from '@/composables/useToast'
+import CopyButton from '@/components/common/CopyButton.vue'
 import TitleBlock from '@/components/pad/TitleBlock.vue'
 import EmptySheet from '@/components/pad/EmptySheet.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import SessionChart, { type ChartSeries } from '@/components/charts/SessionChart.vue'
-import { MAX_BACKTEST_AMOUNT, purchaseDates, type BacktestParams, type BacktestResult, type StrategyResult } from '@/utils/backtest'
+import { MAX_BACKTEST_AMOUNT, type BacktestParams, type BacktestResult, type StrategyResult } from '@/utils/backtest'
 import {
+  EXAMPLE_SCENARIOS,
+  capitalForEveryPurchase,
   MIN_SESSIONS,
   hasScenarioQuery,
   invalidFields,
   scenarioFromQuery,
   scenarioToQuery,
   type BacktestScenario,
-  type ScenarioField
+  type ScenarioField,
+  type ScenarioInput
 } from '@/utils/backtestScenario'
 import { formatNumber, formatSessionDay, formatShares, formatSignedPercent, formatUsd } from '@/utils/localeFormat'
 import { failureMessage } from '@/utils/localizedMessages'
 import { logger } from '@/utils/logger'
 import type { BacktestWorkerResponse } from '@/workers/backtestWorker'
-
-type ScenarioInput = Pick<BacktestScenario, 'symbol' | 'interval' | 'dcaAmount'> & Partial<BacktestScenario>
-
-const PRESETS: Array<ScenarioInput & { key: string }> = [
-  { key: 'preset1', symbol: 'SPY', interval: 'MONTHLY', dcaAmount: 100 },
-  { key: 'preset2', symbol: 'AAPL', interval: 'WEEKLY', dcaAmount: 50 },
-  { key: 'preset3', symbol: 'QQQ', interval: 'MONTHLY', dcaAmount: 150 }
-]
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -250,6 +275,10 @@ const canRun = computed(() => form.symbol !== '' && errors.value.length === 0)
 function hasError(field: ScenarioField): boolean {
   return errors.value.includes(field)
 }
+
+const shareUrl = computed(() =>
+  run.value ? new URL(router.resolve({ path: '/backtest', query: scenarioToQuery(run.value.scenario) }).href, window.location.origin).href : ''
+)
 
 const verdict = computed(() => {
   const winner = run.value?.result.comparison.winner
@@ -294,9 +323,10 @@ async function resetDateRange(): Promise<string[]> {
 
 /**
  * 프리셋·투자 계획·공유 링크의 조건을 폼에 채우고 실행한다.
+ * stayInPlace는 방문자가 누르지 않은 첫 실행에서 화면을 움직이지 않게 한다.
  * 시작 자금이 없으면 기간 안의 모든 회차를 살 수 있는 금액으로 정한다.
  */
-async function applyScenario(input: ScenarioInput) {
+async function applyScenario(input: ScenarioInput, options?: { stayInPlace: boolean }) {
   if (isRunning.value) return
   form.symbol = input.symbol
   form.interval = input.interval
@@ -305,13 +335,11 @@ async function applyScenario(input: ScenarioInput) {
   if (input.startDate) form.startDate = input.startDate
   if (input.endDate) form.endDate = input.endDate
   const sessions = dates.filter((date) => date >= form.startDate && date <= form.endDate)
-  // 기간에 시세가 없으면 한 회차 금액을 넣어, 금액 오류가 아니라 기간 오류로 설명되게 한다
-  const purchases = Math.max(1, purchaseDates(sessions, input.interval).length)
-  form.capital = input.capital ?? Math.min(MAX_BACKTEST_AMOUNT, input.dcaAmount * purchases)
-  await runBacktest()
+  form.capital = input.capital ?? capitalForEveryPurchase(sessions, input.interval, input.dcaAmount)
+  await runBacktest(options)
 }
 
-async function runBacktest() {
+async function runBacktest({ stayInPlace } = { stayInPlace: false }) {
   if (isRunning.value) return
   if (!canRun.value) {
     run.value = null
@@ -350,7 +378,7 @@ async function runBacktest() {
     problem.value = failureMessage('backtest.failed', detail)
   } finally {
     isRunning.value = false
-    await revealResults()
+    if (!stayInPlace) await revealResults()
   }
 }
 
@@ -384,6 +412,12 @@ onMounted(async () => {
     const linked = scenarioFromQuery(route.query)
     if (linked && symbols.value.includes(linked.symbol)) {
       await applyScenario(linked)
+      return
+    }
+    // 주소에 조건이 없으면 빈 결과 대신 첫 예시를 바로 풀어 보여준다
+    const example = EXAMPLE_SCENARIOS.find(({ symbol }) => symbols.value.includes(symbol))
+    if (example && !linked && !hasScenarioQuery(route.query)) {
+      await applyScenario(example, { stayInPlace: true })
       return
     }
     if (linked) problem.value = t('backtest.unknownSymbol', { symbol: linked.symbol })
@@ -554,6 +588,38 @@ onMounted(async () => {
 
 .key-lump {
   border-top-color: var(--series-2);
+}
+
+.curve {
+  margin-bottom: var(--space-6);
+}
+
+.buys summary {
+  min-height: 44px;
+  padding: var(--space-3) 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.buys td {
+  font-size: var(--text-xs);
+}
+
+.result-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+
+.result-foot p {
+  flex: 1 1 20rem;
+  margin: 0;
+  color: var(--ink-2);
 }
 
 .presets-section {

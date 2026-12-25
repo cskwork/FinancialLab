@@ -13,6 +13,11 @@ export class PlanRepository {
     return rows.map((row) => ({ ...row, symbol: normalizeSymbol(row.symbol) }))
   }
 
+  async findById(id: number): Promise<Plan | undefined> {
+    const row = await db.plans.get(id)
+    return row && { ...row, symbol: normalizeSymbol(row.symbol) }
+  }
+
   async create(plan: Omit<Plan, 'id'>): Promise<number> {
     const id = await db.plans.add(plan)
     return id as number

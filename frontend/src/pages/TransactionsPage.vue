@@ -9,14 +9,14 @@
           :class="showAddForm ? '' : 'btn--primary'"
           :aria-expanded="showAddForm"
           aria-controls="tx-entry"
-          @click="showAddForm = !showAddForm"
+          @click="showAddForm ? closeForm() : openForm()"
         >
           <component :is="showAddForm ? X : Plus" aria-hidden="true" />
           {{ showAddForm ? t('common.cancel') : t('transactions.addTransaction') }}
         </button>
         <button type="button" class="btn" :disabled="isImporting" @click="triggerCsvImport">
           <Upload aria-hidden="true" />
-          {{ isImporting ? t('transactions.importing', { progress: importProgress }) : t('transactions.importCsv') }}
+          {{ isImporting ? t('transactions.importing', { progress }) : t('transactions.importCsv') }}
         </button>
         <button type="button" class="btn" :disabled="transactionStore.transactions.length === 0" @click="exportCsv">
           <Download aria-hidden="true" />
@@ -34,7 +34,7 @@
       </template>
     </TitleBlock>
 
-    <LoadingSpinner v-if="isLoading" fullscreen :message="t('transactions.loading')" />
+    <LoadingSpinner v-if="isLoading" :message="t('transactions.loading')" />
 
     <EmptySheet v-else-if="!authStore.isAuthenticated">
       {{ t('transactions.pleaseLogin') }}
@@ -51,73 +51,25 @@
     </EmptySheet>
 
     <div v-else class="transactions-content">
-      <p class="ledger-note">{{ t('transactions.beginnerTip') }}</p>
+      <CashSummary
+        v-if="transactionStore.transactions.length > 0"
+        :ledger="transactionStore.cashLedger"
+        :rows="transactionStore.ledgerRows"
+      />
 
-      <!-- New entry: the ledger's next blank line -->
-      <section v-if="showAddForm" id="tx-entry" class="block entry" aria-labelledby="entry-heading">
-        <div class="block-head">
-          <h2 id="entry-heading">{{ t('transactions.newHeading') }}</h2>
-          <p>{{ t('transactions.requiredHint') }}</p>
-        </div>
-        <form class="entry-line" @submit.prevent="handleAddTransaction">
-          <div class="field f-date">
-            <label for="timestamp">{{ t('transactions.dateTime') }}</label>
-            <input id="timestamp" v-model="formData.timestamp" type="datetime-local" required />
-          </div>
-          <div class="field f-type">
-            <label for="type">{{ t('transactions.typeRequired') }}</label>
-            <select id="type" v-model="formData.type" required>
-              <option v-for="type in TRANSACTION_TYPES" :key="type" :value="type">{{ transactionTypeLabel(type) }}</option>
-            </select>
-          </div>
-          <template v-if="formData.type === 'BUY' || formData.type === 'SELL'">
-            <div class="field f-symbol">
-              <label for="symbol">{{ t('transactions.symbolRequired') }}</label>
-              <input id="symbol" v-model="formData.symbol" type="text" placeholder="AAPL" autocapitalize="characters" autocomplete="off" list="priced-symbols" aria-describedby="symbol-hint" required />
-              <datalist id="priced-symbols">
-                <option v-for="symbol in pricedSymbols" :key="symbol" :value="symbol"></option>
-              </datalist>
-            </div>
-            <div class="field f-num">
-              <label for="qty">{{ t('transactions.quantityRequired') }}</label>
-              <input id="qty" v-model.number="formData.qty" type="number" step="0.01" min="0" placeholder="10" required />
-            </div>
-            <div class="field f-num">
-              <label for="price">{{ t('transactions.priceRequired') }}</label>
-              <input id="price" v-model.number="formData.price" type="number" step="0.01" min="0" placeholder="150.00" required />
-            </div>
-          </template>
-          <div class="field f-num">
-            <label for="fee">{{ t('transactions.colFee') }}</label>
-            <input id="fee" v-model.number="formData.fee" type="number" step="0.01" min="0" placeholder="0.00" />
-          </div>
-          <div v-if="formData.qty !== undefined && formData.price !== undefined" class="field f-num">
-            <label for="transaction-total">{{ t('transactions.colTotal') }}</label>
-            <output id="transaction-total" class="fig">{{ formatUsd(transactionTotal(formData.type, formData.qty, formData.price, formData.fee), locale) }}</output>
-          </div>
-          <div class="field f-note">
-            <label for="note">{{ t('transactions.colNote') }}</label>
-            <input id="note" v-model="formData.note" type="text" :placeholder="t('transactions.notePlaceholder')" />
-          </div>
-          <div class="entry-actions">
-            <button type="submit" class="btn btn--primary" :disabled="transactionStore.isLoading">
-              {{ transactionStore.isLoading ? t('transactions.adding') : t('transactions.addTransaction') }}
-            </button>
-            <button type="button" class="btn btn--quiet" @click="resetForm">{{ t('common.reset') }}</button>
-          </div>
-          <p v-if="pricedSymbols.length" id="symbol-hint" class="entry-hint">
-            {{ t('transactions.symbolHint', { symbols: pricedSymbols.join(', ') }) }}
-          </p>
-          <p v-if="createError" class="error-message" role="alert">
-            {{ createError }}
-          </p>
-        </form>
-      </section>
+      <TransactionForm
+        v-if="showAddForm"
+        :key="formKey"
+        :portfolio-id="portfolioStore.currentPortfolio.id"
+        :initial="copiedDraft"
+        @saved="handleSaved"
+      />
 
       <!-- Ledger -->
       <section class="block" aria-labelledby="ledger-heading">
         <div class="block-head">
-          <h2 id="ledger-heading">{{ t('transactions.allTransactions', { count: transactionStore.transactions.length }) }}</h2>
+          <h2 id="ledger-heading" tabindex="-1">{{ t('transactions.allTransactions', { count: transactionStore.transactions.length }) }}</h2>
+          <p>{{ t('transactions.beginnerTip') }}</p>
         </div>
 
         <div class="filter-bar">
@@ -159,7 +111,7 @@
         <EmptySheet v-if="transactionStore.transactions.length === 0">
           {{ t('transactions.empty') }}
           <template #action>
-            <button type="button" class="btn btn--primary" @click="showAddForm = true">
+            <button type="button" class="btn btn--primary" @click="openForm()">
               <Plus aria-hidden="true" />
               {{ t('transactions.addTransaction') }}
             </button>
@@ -173,80 +125,53 @@
           </template>
         </EmptySheet>
 
-        <div v-else class="ledger-scroll">
-          <table class="transactions-table">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('transactions.colDate') }}</th>
-                <th scope="col">{{ t('transactions.colType') }}</th>
-                <th scope="col">{{ t('transactions.colSymbol') }}</th>
-                <th scope="col" class="num">{{ t('transactions.colQuantity') }}</th>
-                <th scope="col" class="num">{{ t('transactions.colPrice') }}</th>
-                <th scope="col" class="num">{{ t('transactions.colFee') }}</th>
-                <th scope="col" class="num">{{ t('transactions.colTotal') }}</th>
-                <th scope="col">{{ t('transactions.colNote') }}</th>
-                <th scope="col"><span class="sr-only">{{ t('transactions.colActions') }}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="tx in filteredTransactions" :key="tx.id">
-                <td :data-label="t('transactions.colDate')" class="tx-date fig">{{ formatDateTime(tx.timestamp, locale) }}</td>
-                <td :data-label="t('transactions.colType')">
-                  <span class="tx-type" :class="`type-${tx.type.toLowerCase()}`">{{ transactionTypeLabel(tx.type) }}</span>
-                </td>
-                <td :data-label="t('transactions.colSymbol')" class="tx-symbol">{{ tx.symbol || '-' }}</td>
-                <td :data-label="t('transactions.colQuantity')" class="num">{{ tx.qty !== undefined ? formatNumber(tx.qty, locale) : '-' }}</td>
-                <td :data-label="t('transactions.colPrice')" class="num">{{ tx.price !== undefined ? formatUsd(tx.price, locale) : '-' }}</td>
-                <td :data-label="t('transactions.colFee')" class="num">{{ formatUsd(tx.fee, locale) }}</td>
-                <td :data-label="t('transactions.colTotal')" class="num">
-                  {{
-                    tx.qty !== undefined && tx.price !== undefined
-                      ? formatUsd(transactionTotal(tx.type, tx.qty, tx.price, tx.fee), locale)
-                      : '-'
-                  }}
-                </td>
-                <td :data-label="t('transactions.colNote')" class="tx-note">{{ tx.note || '-' }}</td>
-                <td :data-label="t('transactions.colActions')" class="tx-actions">
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    :aria-label="
-                      t('transactions.deleteLabel', {
-                        type: transactionTypeLabel(tx.type),
-                        symbol: tx.symbol ?? '',
-                        date: formatDateTime(tx.timestamp, locale)
-                      })
-                    "
-                    :title="t('common.delete')"
-                    @click="handleDelete(tx.id)"
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <TransactionLedger
+          v-else
+          ref="ledgerRef"
+          :transactions="filteredTransactions"
+          :cash="transactionStore.cashLedger"
+          :busy="transactionStore.isLoading"
+          @copy="handleCopy"
+          @remove="handleDelete"
+        />
       </section>
+
+      <details class="csv-help">
+        <summary>{{ t('transactions.csvHelpHeading') }}</summary>
+        <p>{{ t('transactions.csvHelpBody') }}</p>
+        <dl>
+          <div v-for="column in CSV_COLUMNS" :key="column">
+            <dt class="fig">{{ column }}</dt>
+            <dd>{{ t(`transactions.csvColumns.${column}`) }}</dd>
+          </div>
+        </dl>
+        <button type="button" class="btn btn--sm" @click="downloadExample">
+          <Download aria-hidden="true" />
+          {{ t('transactions.csvExample') }}
+        </button>
+      </details>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, reactive, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Plus, X, Upload, Download, Search, Trash2 } from 'lucide-vue-next'
+import { Plus, X, Upload, Download, Search } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/authStore'
-import { useConfigStore } from '@/stores/configStore'
 import { usePortfolioStore } from '@/stores/portfolioStore'
 import { useTransactionStore } from '@/stores/transactionStore'
 import { useAnalyticsStore } from '@/stores/analyticsStore'
+import { useCsvImport } from '@/composables/useCsvImport'
 import { useToast } from '@/composables/useToast'
 import TitleBlock from '@/components/pad/TitleBlock.vue'
 import EmptySheet from '@/components/pad/EmptySheet.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
-import type { CreateTransactionRequest } from '@/services/api/schemas'
+import CashSummary from '@/components/transactions/CashSummary.vue'
+import TransactionForm from '@/components/transactions/TransactionForm.vue'
+import TransactionLedger from '@/components/transactions/TransactionLedger.vue'
+import type { TransactionResponse } from '@/services/api/schemas'
 import {
   TRANSACTION_TYPES,
   filterTransactions,
@@ -255,62 +180,35 @@ import {
   filterToQuery,
   type TypeFilter
 } from '@/utils/transactionFilter'
-import { candleRepository } from '@/services/db/repositories'
-import { csvFileName, downloadCsv, transactionsToCsv } from '@/utils/csvExport'
-import { toDateInputValue, toDateTimeLocalValue } from '@/utils/dateInput'
-import { importTransactions, toImportRequests, type InvalidCsvRow } from '@/utils/csvImport'
-import { formatDateTime, formatNumber, formatUsd } from '@/utils/localeFormat'
-import { logger } from '@/utils/logger'
-import { failureMessage, summarizeImportLocalized, transactionTypeLabel } from '@/utils/localizedMessages'
+import { CSV_COLUMNS, csvFileName, downloadCsv, transactionsToCsv } from '@/utils/csvExport'
+import { toDateInputValue } from '@/utils/dateInput'
+import { failureMessage, transactionTypeLabel } from '@/utils/localizedMessages'
+import { draftFromTransaction, type TransactionDraft } from '@/utils/transactionDraft'
 
 const router = useRouter()
 const route = useRoute()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const authStore = useAuthStore()
-const configStore = useConfigStore()
 const portfolioStore = usePortfolioStore()
 const transactionStore = useTransactionStore()
 const analyticsStore = useAnalyticsStore()
 const toast = useToast()
+const { isImporting, progress, importFile } = useCsvImport()
 
 const isLoading = ref(false)
 const showAddForm = ref(false)
-let pendingSubmit: { body: string; key: string } | null = null
+const copiedDraft = ref<TransactionDraft | null>(null)
+/** 다른 행을 복사하면 폼을 새로 그린다 */
+const formKey = ref(0)
+const ledgerRef = ref<InstanceType<typeof TransactionLedger> | null>(null)
+const fileInputRef = ref<HTMLInputElement | null>(null)
+
 // 필터 상태는 URL 쿼리(?type=&q=)에 보존되어 새로고침/공유 시 유지된다
 const initialFilter = filterFromQuery(route.query)
 const filterType = ref<TypeFilter>(initialFilter.type)
 const searchQuery = ref(initialFilter.query)
 const typeOptions: TypeFilter[] = ['ALL', ...TRANSACTION_TYPES]
-const isImporting = ref(false)
-const importProgress = ref(0)
-const pricedSymbols = ref<string[]>([])
-const fileInputRef = ref<HTMLInputElement | null>(null)
 
-// 스토어 오류 원문은 그대로 두고 표시할 때 현재 언어 제목과 함께 보여준다
-const createError = computed(() =>
-  transactionStore.error ? failureMessage('transactions.createFailed', transactionStore.error) : ''
-)
-
-// 폼 데이터
-const formData = reactive<{
-  type: 'BUY' | 'SELL' | 'DEPOSIT' | 'WITHDRAW'
-  symbol: string
-  qty: number | undefined
-  price: number | undefined
-  fee: number
-  timestamp: string
-  note: string
-}>({
-  type: 'BUY',
-  symbol: '',
-  qty: undefined,
-  price: undefined,
-  fee: 0,
-  timestamp: toDateTimeLocalValue(),
-  note: ''
-})
-
-// Computed
 const filteredTransactions = computed(() =>
   filterTransactions(transactionStore.sortedTransactions, { type: filterType.value, query: searchQuery.value })
 )
@@ -357,63 +255,65 @@ async function loadData() {
   }
 }
 
-function transactionTotal(type: string, qty: number, price: number, fee: number): number {
-  return qty * price + (type === 'SELL' ? -fee : fee)
+async function refreshAnalytics() {
+  if (portfolioStore.currentPortfolio) await analyticsStore.fetchAnalytics(portfolioStore.currentPortfolio.id)
 }
 
-// 거래 추가
-async function handleAddTransaction() {
-  if (!portfolioStore.currentPortfolio) {
+function openForm(draft: TransactionDraft | null = null) {
+  copiedDraft.value = draft
+  formKey.value += 1
+  showAddForm.value = true
+}
+
+function closeForm() {
+  showAddForm.value = false
+  transactionStore.clearError()
+}
+
+async function handleCopy(tx: TransactionResponse) {
+  openForm(draftFromTransaction(tx))
+  await nextTick()
+  document.getElementById('tx-entry')?.scrollIntoView({ block: 'center' })
+  document.getElementById('timestamp')?.focus({ preventScroll: true })
+}
+
+async function handleSaved() {
+  closeForm()
+  toast.success(t('transactions.saved'))
+  await refreshAnalytics()
+}
+
+async function handleDelete(id: number) {
+  if (transactionStore.isLoading) return
+  const position = filteredTransactions.value.findIndex((tx) => tx.id === id)
+  if (!(await transactionStore.deleteTransaction(id))) {
+    // 폼의 오류 줄은 입력 폼이 열려 있을 때만 보이므로 삭제 거부는 toast로 알린다
+    toast.error(failureMessage('transactions.deleteFailed', transactionStore.error))
+    transactionStore.clearError()
+    await ledgerRef.value?.closeConfirm(id)
     return
   }
-
-  const request: CreateTransactionRequest = {
-    portfolioId: portfolioStore.currentPortfolio!.id,
-    type: formData.type,
-    symbol: formData.symbol.trim() || undefined,
-    qty: formData.qty,
-    price: formData.price,
-    fee: formData.fee,
-    timestamp: new Date(formData.timestamp).toISOString(),
-    note: formData.note || undefined
-  }
-
-  // Retain the key while retrying an unchanged submission after an uncertain response.
-  let idempotencyKey: string | undefined
-  if (configStore.isLiveMode) {
-    const body = JSON.stringify(request)
-    if (pendingSubmit?.body !== body) pendingSubmit = { body, key: crypto.randomUUID() }
-    idempotencyKey = pendingSubmit.key
-  }
-  const success = await transactionStore.createTransaction(request, idempotencyKey)
-
-  if (success) {
-    resetForm()
-    showAddForm.value = false
-    await analyticsStore.fetchAnalytics(portfolioStore.currentPortfolio!.id)
-  }
-}
-
-// 거래 삭제
-async function handleDelete(id: number) {
-  if (confirm(t('transactions.confirmDelete'))) {
-    const success = await transactionStore.deleteTransaction(id)
-    if (!success) {
-      // 폼의 오류 줄은 입력 폼이 열려 있을 때만 보이므로 삭제 거부는 toast로 알린다
-      toast.error(failureMessage('transactions.deleteFailed', transactionStore.error))
-      transactionStore.clearError()
-      return
-    }
-    if (portfolioStore.currentPortfolio) {
-      await analyticsStore.fetchAnalytics(portfolioStore.currentPortfolio.id)
-    }
-  }
+  toast.warning(t('transactions.deleted'))
+  // 지운 행의 버튼이 사라지므로 그 자리에 온 행으로, 남은 행이 없으면 목록 제목으로 포커스를 옮긴다
+  const next = filteredTransactions.value[position] ?? filteredTransactions.value.at(-1)
+  if (next) await ledgerRef.value?.closeConfirm(next.id)
+  else document.getElementById('ledger-heading')?.focus()
+  await refreshAnalytics()
 }
 
 function exportCsv() {
   const name = portfolioStore.currentPortfolio?.name ?? ''
   downloadCsv(transactionsToCsv(transactionStore.transactions), csvFileName(name, toDateInputValue()))
   toast.success(t('transactions.exportComplete', { count: transactionStore.transactions.length }, transactionStore.transactions.length))
+}
+
+const EXAMPLE_ROWS: TransactionResponse[] = [
+  { id: 1, portfolioId: 0, type: 'DEPOSIT', qty: 5000, price: 1, fee: 0, timestamp: '2024-01-02T09:00:00.000Z', note: 'Example deposit' },
+  { id: 2, portfolioId: 0, type: 'BUY', symbol: 'SPY', qty: 5, price: 476.24, fee: 1, timestamp: '2024-01-02T14:30:00.000Z', note: 'Example buy' }
+]
+
+function downloadExample() {
+  downloadCsv(transactionsToCsv(EXAMPLE_ROWS), 'finlab-example.csv')
 }
 
 function triggerCsvImport() {
@@ -423,140 +323,23 @@ function triggerCsvImport() {
 async function handleCsvFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
-  if (!file || !portfolioStore.currentPortfolio) {
-    return
-  }
+  if (!file || !portfolioStore.currentPortfolio || isImporting.value) return
 
-  isImporting.value = true
-  importProgress.value = 0
-
-  const worker = new Worker(new URL('../workers/csvImportWorker.ts', import.meta.url), {
-    type: 'module'
-  })
-
-  worker.onmessage = async (message: MessageEvent<any>) => {
-    if (message.data.type === 'progress' && typeof message.data.progress === 'number') {
-      importProgress.value = message.data.progress
-      return
-    }
-
-    if (message.data.type === 'success' && Array.isArray(message.data.data)) {
-      const parsed = message.data.data as Array<Record<string, unknown>>
-      const invalid = (Array.isArray(message.data.invalid) ? message.data.invalid : []) as InvalidCsvRow[]
-      // 최신순 CSV도 FIFO 매도 검증을 통과하도록 시간순으로 저장하고, 거부된 행은 따로 알린다
-      const { created, rejected } = await importTransactions(
-        toImportRequests(parsed, portfolioStore.currentPortfolio!.id),
-        async (request) =>
-          (await transactionStore.createTransaction(request))
-            ? null
-            : (transactionStore.error ?? t('transactions.createFailed'))
-      )
-
-      if (portfolioStore.currentPortfolio) {
-        await analyticsStore.fetchAnalytics(portfolioStore.currentPortfolio.id)
-      }
-      // 파싱 거부와 저장 거부를 함께 보여주고, 하나라도 있으면 성공으로 알리지 않는다
-      const summary = summarizeImportLocalized(created, invalid, rejected)
-      if (summary.complete) {
-        toast.success(summary.message)
-      } else {
-        toast.error(summary.message)
-      }
-    }
-
-    if (message.data.type === 'error') {
-      toast.error(failureMessage('transactions.importFailed', message.data.error))
-    }
-
-    cleanupWorker(worker)
-  }
-
-  worker.onerror = (error) => {
-    toast.error(failureMessage('transactions.importFailed', error.message))
-    cleanupWorker(worker)
-  }
-
-  worker.postMessage({ type: 'parse', file })
-}
-
-function cleanupWorker(worker: Worker) {
-  worker.terminate()
-  isImporting.value = false
-  importProgress.value = 0
-  if (fileInputRef.value) {
-    fileInputRef.value.value = ''
-  }
-}
-
-// 폼 리셋
-function resetForm() {
-  pendingSubmit = null
-  formData.type = 'BUY'
-  formData.symbol = ''
-  formData.qty = undefined
-  formData.price = undefined
-  formData.fee = 0
-  formData.timestamp = toDateTimeLocalValue()
-  formData.note = ''
+  const outcome = await importFile(file, portfolioStore.currentPortfolio.id, async (request) =>
+    (await transactionStore.createTransaction(request)) ? null : (transactionStore.error ?? t('transactions.createFailed'))
+  )
   transactionStore.clearError()
+  // 같은 파일을 고쳐서 다시 고를 수 있게 한다
+  input.value = ''
+  if (outcome.complete) toast.success(outcome.message)
+  else toast.error(outcome.message)
+  await refreshAnalytics()
 }
 
-// 초기 로드
-onMounted(async () => {
-  await loadData()
-  try {
-    pricedSymbols.value = await candleRepository.listSymbols()
-  } catch (error) {
-    // 입력 도움말일 뿐이므로 실패해도 거래 입력을 막지 않는다
-    logger.warn('Failed to list sample symbols', { error: String(error) })
-  }
-})
+onMounted(loadData)
 </script>
 
 <style scoped>
-.entry {
-  margin-bottom: var(--space-12);
-}
-
-.entry-line {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: var(--space-4);
-  align-items: end;
-  padding-bottom: var(--space-5);
-  border-bottom: 3px double var(--rule-strong);
-}
-
-.f-date,
-.f-note {
-  grid-column: span 2;
-}
-
-.entry-actions {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.ledger-note {
-  max-width: none;
-  color: var(--ink-2);
-}
-
-.entry-hint {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--ink-2);
-  font-size: var(--text-xs);
-}
-
-.error-message {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--red-pencil);
-  font-size: var(--text-sm);
-}
-
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -628,81 +411,34 @@ onMounted(async () => {
   color: var(--ink-2);
 }
 
-.transactions-table td {
-  font-size: var(--text-xs);
+.csv-help {
+  margin-top: var(--space-8);
 }
 
-.tx-date {
-  white-space: nowrap;
-  color: var(--ink-2);
+.csv-help summary {
+  min-height: 44px;
+  padding: var(--space-3) 0;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.tx-type {
-  font-family: var(--font-label);
-  font-weight: 700;
-  letter-spacing: var(--tracking-label);
+.csv-help dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: var(--space-3) var(--space-8);
+  margin: 0 0 var(--space-5);
 }
 
-.type-sell {
-  color: var(--red-pencil);
-}
-
-.type-deposit,
-.type-withdraw {
-  color: var(--blue-pencil);
-}
-
-.tx-symbol {
+.csv-help dt {
   font-weight: 600;
 }
 
-.tx-note {
-  max-width: 18rem;
+.csv-help dd {
+  margin: 0;
   color: var(--ink-2);
-}
-
-.tx-actions {
-  width: 1%;
-  text-align: right;
-}
-
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  color: var(--ink-2);
-  border: 1px solid transparent;
-}
-
-.icon-btn:hover {
-  color: var(--red-pencil);
-  border-color: var(--red-pencil);
-}
-
-.icon-btn svg {
-  width: 18px;
-  height: 18px;
 }
 
 @media (max-width: 720px) {
-  .f-note {
-    grid-column: 1 / -1;
-  }
-
-  .entry-line {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .f-date {
-    grid-column: 1 / -1;
-  }
-
-  .entry-actions {
-    grid-column: 1 / -1;
-  }
-
   .search {
     max-width: none;
   }
@@ -715,54 +451,6 @@ onMounted(async () => {
     flex: 1 1 auto;
     justify-content: center;
     padding: 0 var(--space-2);
-  }
-}
-
-@media (max-width: 680px) {
-  .transactions-table thead {
-    display: none;
-  }
-
-  .transactions-table,
-  .transactions-table tbody {
-    display: block;
-    width: 100%;
-  }
-
-  .transactions-table tr {
-    display: block;
-    border: 1px solid var(--rule-strong);
-    background-color: var(--paper-raised);
-    margin-bottom: var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  }
-
-  .transactions-table tr:hover {
-    background-color: var(--paper-raised);
-  }
-
-  .transactions-table td {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--space-2) 0;
-    border-bottom: 1px dashed var(--rule);
-    text-align: right;
-  }
-
-  .transactions-table td:last-child {
-    border-bottom: none;
-  }
-
-  .transactions-table td::before {
-    content: attr(data-label);
-    font-family: var(--font-label);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--ink-2);
-    text-align: left;
-    margin-right: var(--space-3);
   }
 }
 </style>

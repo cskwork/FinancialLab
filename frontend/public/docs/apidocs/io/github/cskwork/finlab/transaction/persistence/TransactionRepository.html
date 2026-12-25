@@ -1,0 +1,172 @@
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+<title>TransactionRepository (FinLab backend)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<link rel="stylesheet" type="text/css" href="../../../../../../stylesheet.css" title="Style">
+<link rel="stylesheet" type="text/css" href="../../../../../../finlab.css">
+<script type="text/javascript" src="../../../../../../script.js"></script>
+</head>
+<body class="class-declaration-page">
+<div class="flex-box">
+<header role="banner" class="flex-header">
+<nav role="navigation">
+<div class="top-nav" id="navbar-top"><button id="navbar-toggle-button" aria-controls="navbar-top" aria-expanded="false" aria-label="Toggle navigation links"><span class="nav-bar-toggle-icon">&nbsp;</span><span class="nav-bar-toggle-icon">&nbsp;</span><span class="nav-bar-toggle-icon">&nbsp;</span></button>
+<div class="skip-nav"><a href="#skip-navbar-top" title="Skip navigation links">Skip navigation links</a></div>
+<ul id="navbar-top-firstrow" class="nav-list" title="Navigation">
+<li><a href="/docs">FinLab docs</a></li>
+<li><a href="../../../../../../index.html">Overview</a></li>
+<li><a href="package-summary.html">Package</a></li>
+<li class="nav-bar-cell1-rev">Class</li>
+</ul>
+<ul class="sub-nav-list-small">
+<li>
+<p>Summary:</p>
+<ul>
+<li><a href="#nested-class-summary">Nested</a></li>
+<li>Field</li>
+<li>Constr</li>
+<li><a href="#method-summary">Method</a></li>
+</ul>
+</li>
+<li>
+<p>Detail:</p>
+<ul>
+<li>Field</li>
+<li>Constr</li>
+<li><a href="#method-detail">Method</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="sub-nav">
+<div id="navbar-sub-list">
+<ul class="sub-nav-list">
+<li>Summary:&nbsp;</li>
+<li><a href="#nested-class-summary">Nested</a>&nbsp;|&nbsp;</li>
+<li>Field&nbsp;|&nbsp;</li>
+<li>Constr&nbsp;|&nbsp;</li>
+<li><a href="#method-summary">Method</a></li>
+</ul>
+<ul class="sub-nav-list">
+<li>Detail:&nbsp;</li>
+<li>Field&nbsp;|&nbsp;</li>
+<li>Constr&nbsp;|&nbsp;</li>
+<li><a href="#method-detail">Method</a></li>
+</ul>
+</div>
+</div>
+<span class="skip-nav" id="skip-navbar-top"></span></nav>
+</header>
+<div class="flex-content">
+<main role="main">
+<div class="header">
+<div class="sub-title"><span class="package-label-in-type">Package</span>&nbsp;<a href="package-summary.html">io.github.cskwork.finlab.transaction.persistence</a></div>
+<h1 title="Interface TransactionRepository" class="title">Interface TransactionRepository</h1>
+</div>
+<section class="class-description" id="class-description">
+<dl class="notes">
+<dt>All Superinterfaces:</dt>
+<dd><code>org.springframework.data.repository.CrudRepository&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code>, <code>org.springframework.data.jpa.repository.JpaRepository&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code>, <code>org.springframework.data.jpa.repository.JpaSpecificationExecutor&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>&gt;</code>, <code>org.springframework.data.repository.ListCrudRepository&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code>, <code>org.springframework.data.repository.ListPagingAndSortingRepository&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code>, <code>org.springframework.data.repository.PagingAndSortingRepository&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code>, <code>org.springframework.data.repository.query.QueryByExampleExecutor&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>&gt;</code>, <code>org.springframework.data.repository.Repository&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></dd>
+</dl>
+<hr>
+<div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">TransactionRepository</span><span class="extends-implements">
+extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;, org.springframework.data.jpa.repository.JpaSpecificationExecutor&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>&gt;</span></div>
+</section>
+<section class="summary">
+<ul class="summary-list">
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="inherited-list">
+<h2 id="nested-classes-inherited-from-class-org.springframework.data.jpa.repository.JpaSpecificationExecutor">Nested classes/interfaces inherited from interface&nbsp;org.springframework.data.jpa.repository.JpaSpecificationExecutor</h2>
+<code>org.springframework.data.jpa.repository.JpaSpecificationExecutor.SpecificationFluentQuery&lt;T&gt;</code></div>
+</section>
+</li>
+<li>
+<section class="method-summary" id="method-summary">
+<h2>Method Summary</h2>
+<div id="method-summary-table">
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" data-table="method-summary-table" data-show="method-summary-table" data-columns="3" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" data-table="method-summary-table" data-show="method-summary-table-tab2" data-columns="3" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" data-table="method-summary-table" data-show="method-summary-table-tab3" data-columns="3" class="table-tab">Abstract Methods</button><button id="method-summary-table-tab5" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" data-table="method-summary-table" data-show="method-summary-table-tab5" data-columns="3" class="table-tab">Default Methods</button></div>
+<div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Method</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByPortfolioIdOrderByTimestampAscIdAsc(long)" class="member-name-link">findByPortfolioIdOrderByTimestampAscIdAsc</a><wbr>(long&nbsp;portfolioId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default org.springframework.data.domain.Page<wbr>&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#findFiltered(long,java.time.Instant,java.time.Instant,io.github.cskwork.finlab.transaction.domain.TransactionType,java.lang.String,org.springframework.data.domain.Pageable)" class="member-name-link">findFiltered</a><wbr>(long&nbsp;portfolioId,
+ <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;startDate,
+ <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;endDate,
+ <a href="../domain/TransactionType.html" title="enum class in io.github.cskwork.finlab.transaction.domain">TransactionType</a>&nbsp;type,
+ <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;symbol,
+ org.springframework.data.domain.Pageable&nbsp;pageable)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">&nbsp;</div>
+</div>
+</div>
+</div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-org.springframework.data.repository.CrudRepository">Methods inherited from interface&nbsp;org.springframework.data.repository.CrudRepository</h3>
+<code>count, delete, deleteAll, deleteAll, deleteAllById, deleteById, existsById, findById, save</code></div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-org.springframework.data.jpa.repository.JpaRepository">Methods inherited from interface&nbsp;org.springframework.data.jpa.repository.JpaRepository</h3>
+<code>deleteAllByIdInBatch, deleteAllInBatch, deleteAllInBatch, deleteInBatch, findAll, findAll, flush, getById, getOne, getReferenceById, saveAllAndFlush, saveAndFlush</code></div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-org.springframework.data.jpa.repository.JpaSpecificationExecutor">Methods inherited from interface&nbsp;org.springframework.data.jpa.repository.JpaSpecificationExecutor</h3>
+<code>count, count, delete, delete, exists, exists, findAll, findAll, findAll, findAll, findAll, findBy, findBy, findOne, findOne, update</code></div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-org.springframework.data.repository.ListCrudRepository">Methods inherited from interface&nbsp;org.springframework.data.repository.ListCrudRepository</h3>
+<code>findAll, findAllById, saveAll</code></div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-org.springframework.data.repository.ListPagingAndSortingRepository">Methods inherited from interface&nbsp;org.springframework.data.repository.ListPagingAndSortingRepository</h3>
+<code>findAll</code></div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-org.springframework.data.repository.PagingAndSortingRepository">Methods inherited from interface&nbsp;org.springframework.data.repository.PagingAndSortingRepository</h3>
+<code>findAll</code></div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-org.springframework.data.repository.query.QueryByExampleExecutor">Methods inherited from interface&nbsp;org.springframework.data.repository.query.QueryByExampleExecutor</h3>
+<code>count, exists, findAll, findBy, findOne</code></div>
+</section>
+</li>
+</ul>
+</section>
+<section class="details">
+<ul class="details-list">
+<li>
+<section class="method-details" id="method-detail">
+<h2>Method Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="findByPortfolioIdOrderByTimestampAscIdAsc(long)">
+<h3>findByPortfolioIdOrderByTimestampAscIdAsc</h3>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>&gt;</span>&nbsp;<span class="element-name">findByPortfolioIdOrderByTimestampAscIdAsc</span><wbr><span class="parameters">(long&nbsp;portfolioId)</span></div>
+</section>
+</li>
+<li>
+<section class="detail" id="findFiltered(long,java.time.Instant,java.time.Instant,io.github.cskwork.finlab.transaction.domain.TransactionType,java.lang.String,org.springframework.data.domain.Pageable)">
+<h3>findFiltered</h3>
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">org.springframework.data.domain.Page&lt;<a href="../domain/LedgerTransaction.html" title="class in io.github.cskwork.finlab.transaction.domain">LedgerTransaction</a>&gt;</span>&nbsp;<span class="element-name">findFiltered</span><wbr><span class="parameters">(long&nbsp;portfolioId,
+ <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;startDate,
+ <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;endDate,
+ <a href="../domain/TransactionType.html" title="enum class in io.github.cskwork.finlab.transaction.domain">TransactionType</a>&nbsp;type,
+ <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;symbol,
+ org.springframework.data.domain.Pageable&nbsp;pageable)</span></div>
+</section>
+</li>
+</ul>
+</section>
+</li>
+</ul>
+</section>
+</main>
+<footer role="contentinfo">
+<hr>
+<p class="legal-copy"><small>Copyright &#169; 2026. All rights reserved.</small></p>
+</footer>
+</div>
+</div>
+</body>
+</html>

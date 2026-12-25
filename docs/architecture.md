@@ -38,8 +38,8 @@ flowchart TD
 | Layer | Path | Responsibility |
 |-------|------|----------------|
 | Entry / startup | `frontend/src/main.ts` | Restores session and config from `localStorage`, awaits `initializeSeedData()` before mounting the router, shows a localized startup error screen if storage or seeding fails. |
-| Routing | `frontend/src/app/router.ts` | Lazy-loaded routes (`/dashboard`, `/transactions`, `/goals-plans`, `/backtest`, `/api-playground`, `/docs`). Guard redirects unauthenticated users to `/login` and waits for `whenSeedReady()`. |
-| Pages | `frontend/src/pages/*.vue` | UI. `BacktestLabPage` and `TransactionsPage` start workers directly. Dashboard parts live in `components/dashboard/`, portfolio create/rename/delete in `components/portfolio/PortfolioManager.vue`. `LoginPage` sends email and a transient password. |
+| Routing | `frontend/src/app/router.ts` | Lazy-loaded routes (`/dashboard`, `/transactions`, `/goals-plans`, `/backtest`, `/api-playground`, `/docs` and its pages `/docs/methods`, `/docs/tests`, `/docs/coverage`). Unknown paths render `NotFoundPage`; `vercel.json` rewrites only known paths, so the host answers others with status 404 and `404.html` (a copy of `index.html` made by the Vite build). `router.spec.ts` keeps the two lists in step. Guard redirects unauthenticated users to `/login` and waits for `whenSeedReady()`. |
+| Pages | `frontend/src/pages/*.vue` | UI. `BacktestLabPage` and `useCsvImport` start workers. Dashboard parts live in `components/dashboard/`, portfolio create/rename/delete in `components/portfolio/PortfolioManager.vue`. `LoginPage` sends email and a transient password. |
 | State | `frontend/src/stores/*.ts` (Pinia) | `authStore`, `configStore` (backend mode, URL, locale), `portfolioStore`, `transactionStore`, `goalPlanStore`, `analyticsStore`, `toastStore`. Stores call only `apiClient`. |
 | API boundary | `frontend/src/services/api/apiClient.ts` | `ApiClientInterface`; each method branches on `configStore.isMockMode`. Live calls go through `liveRequest()`. |
 | API contract | `frontend/src/services/api/schemas.ts`, `contract/*.json` | Zod request/response schemas, including `ApiErrorSchema`; shared JSON examples. |
@@ -230,8 +230,8 @@ Internal FIFO and metric calculations keep full precision.
 
 | Suite | Where | Notes |
 |-------|-------|-------|
-| Frontend unit (219 tests, 23 files) | `frontend/src/**/*.spec.ts`, Vitest + happy-dom + fake-indexeddb | Includes `contract.spec.ts` and `apiClient.spec.ts` (problem parsing, 401 expiry). |
-| Backend (225 tests) | `backend/src/test/java/...` | Domain, application, MVC slices, ArchUnit, persistence, integration. |
+| Frontend unit (320 tests, 34 files) | `frontend/src/**/*.spec.ts`, Vitest + happy-dom + fake-indexeddb | Includes `contract.spec.ts` and `apiClient.spec.ts` (problem parsing, 401 expiry). |
+| Backend (231 tests) | `backend/src/test/java/...` | Domain, application, MVC slices, ArchUnit, persistence, integration. |
 | Integration | `integration/ApiIntegrationTest.java` | Starts Zonky embedded PostgreSQL 14.22 binaries (no Docker) on a random port; Flyway, login, owned CRUD, concurrent sells, idempotent replay and expiry, lock timeout → 409. Writes 18 actual response bodies to `backend/target/contract-actual/`. |
 | Coverage gate | `backend/pom.xml` (JaCoCo 0.8.14) | `verify` fails if any `*.application` or `*.domain` package is below 80% line coverage. |
 | HTTP smoke | `backend/scripts/smoke.sh` | curl against a running server; transcript in `backend/docs/smoke-2026-10-28.txt`. |

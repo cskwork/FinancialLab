@@ -38,6 +38,13 @@ public class GoalController {
         return GoalResponse.from(service.create(portfolioId, userId,
                 new GoalService.CreateGoal(request.portfolioId(), request.name(), request.targetAmount(), request.targetDate(), request.currentAmount())));
     }
+    @PutMapping("/v1/goals/{id}")
+    @Operation(summary = "Replace the editable fields of an owned goal")
+    public GoalResponse update(@PathVariable long id, @Valid @RequestBody UpdateGoalRequest request,
+                               @CurrentUserId long userId) {
+        return GoalResponse.from(service.update(id, userId,
+                new GoalService.ReviseGoal(request.name(), request.targetAmount(), request.targetDate(), request.currentAmount())));
+    }
     @DeleteMapping("/v1/goals/{id}")
     @Operation(summary = "Delete an owned goal")
     public Map<String, Boolean> delete(@PathVariable long id, @CurrentUserId long userId) {
@@ -49,6 +56,11 @@ public class GoalController {
                                     @NotNull @Positive @Digits(integer = 15, fraction = 4) BigDecimal targetAmount,
                                     @NotNull Instant targetDate,
                                     @PositiveOrZero @Digits(integer = 15, fraction = 4) BigDecimal currentAmount) {}
+    @Schema(name = "UpdateGoalRequest", description = "Every editable goal field; the portfolio cannot change")
+    public record UpdateGoalRequest(@NotBlank @Size(max = 100) String name,
+                                    @NotNull @Positive @Digits(integer = 15, fraction = 4) BigDecimal targetAmount,
+                                    @NotNull Instant targetDate,
+                                    @NotNull @PositiveOrZero @Digits(integer = 15, fraction = 4) BigDecimal currentAmount) {}
     @Schema(name = "GoalResponse", description = "A portfolio saving goal with UTC target date")
     public record GoalResponse(long id, long portfolioId, String name, BigDecimal targetAmount,
                                Instant targetDate, BigDecimal currentAmount) {

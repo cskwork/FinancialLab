@@ -10,6 +10,7 @@ import type { TransactionResponse, CreateTransactionRequest } from '@/services/a
 import type { Transaction } from '@/services/db/schema'
 import { calculateHoldingsFromTransactions } from '@/utils/fifoCalculator'
 import type { Holding } from '@/utils/fifoCalculator'
+import { buildCashLedger } from '@/utils/cashLedger'
 import { useAuthStore } from './authStore'
 
 export const useTransactionStore = defineStore('transaction', () => {
@@ -22,11 +23,10 @@ export const useTransactionStore = defineStore('transaction', () => {
   const error = ref<string | null>(null)
 
   // Getters
-  const sortedTransactions = computed(() => {
-    return transactions.value.toSorted(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    )
-  })
+  /** 최신순. 같은 시각이면 나중에 계산되는 거래가 위로 온다 (원장 순서의 역순) */
+  const sortedTransactions = computed(() =>
+    transactions.value.toSorted((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp) || b.id - a.id)
+  )
 
   const buyTransactions = computed(() => {
     return transactions.value.filter((t) => t.type === 'BUY')
@@ -35,6 +35,13 @@ export const useTransactionStore = defineStore('transaction', () => {
   const sellTransactions = computed(() => {
     return transactions.value.filter((t) => t.type === 'SELL')
   })
+
+  /** 도메인 계산이 쓰는 모양 (timestamp가 Date) */
+  const ledgerRows = computed<Transaction[]>(() =>
+    transactions.value.map((t) => ({ ...t, timestamp: new Date(t.timestamp) }))
+  )
+
+  const cashLedger = computed(() => buildCashLedger(ledgerRows.value))
 
   const holdingsArray = computed(() => {
     return Array.from(holdings.value.values())
@@ -129,21 +136,8 @@ export const useTransactionStore = defineStore('transaction', () => {
    * FIFO Holdings 재계산
    */
   function recalculateHoldings() {
-    // TransactionResponse를 Transaction으로 변환
-    const transactionData: Transaction[] = transactions.value.map((t) => ({
-      id: t.id,
-      portfolioId: t.portfolioId,
-      type: t.type,
-      symbol: t.symbol,
-      qty: t.qty,
-      price: t.price,
-      fee: t.fee,
-      timestamp: new Date(t.timestamp),
-      note: t.note
-    }))
-
     try {
-      holdings.value = calculateHoldingsFromTransactions(transactionData)
+      holdings.value = calculateHoldingsFromTransactions(ledgerRows.value)
     } catch (err) {
       console.error('Failed to calculate holdings:', err)
       error.value = 'Holdings 계산에 실패했습니다'
@@ -184,6 +178,8 @@ export const useTransactionStore = defineStore('transaction', () => {
     buyTransactions,
     sellTransactions,
     holdingsArray,
+    ledgerRows,
+    cashLedger,
     // Actions
     fetchTransactions,
     createTransaction,

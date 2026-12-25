@@ -4,7 +4,15 @@
   "outputDirectory": "frontend/dist",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/(login|dashboard|transactions|goals-plans|backtest|api-playground|docs|docs/methods|docs/tests|docs/coverage)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/(login|dashboard|transactions|goals-plans|backtest|api-playground|docs|docs/methods|docs/tests|docs/coverage)/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/docs/(tests|coverage)/index.html",
       "destination": "/index.html"
     }
   ],
