@@ -25,8 +25,19 @@ export interface TransactionDraft {
   note: string
 }
 
-export function emptyDraft(now = new Date()): TransactionDraft {
-  return { type: 'BUY', symbol: '', qty: undefined, price: undefined, amount: undefined, fee: 0, timestamp: toDateTimeLocalValue(now), note: '' }
+/**
+ * 새 거래의 기본 시각: 샘플 시세의 마지막 날. 오늘로 두면 시세가 없는 몇 년 뒤의 거래가 된다.
+ * 이미 그보다 늦은 거래가 있으면 그 거래와 같은 시각이다. 그래야 방금 산 주식을 바로 팔 수 있다 (같은 시각이면 기록한 순서로 계산한다).
+ */
+export function defaultTradeTime(lastPriceDay: string | undefined, transactions: Pick<Transaction, 'timestamp'>[], now = new Date()): Date {
+  if (!lastPriceDay) return now
+  const latest = Math.max(...transactions.map(({ timestamp }) => timestamp.getTime()), -Infinity)
+  const lastDay = new Date(`${lastPriceDay}T10:00`)
+  return latest > lastDay.getTime() ? new Date(latest) : lastDay
+}
+
+export function emptyDraft(at = new Date()): TransactionDraft {
+  return { type: 'BUY', symbol: '', qty: undefined, price: undefined, amount: undefined, fee: 0, timestamp: toDateTimeLocalValue(at), note: '' }
 }
 
 // 입력 칸이 받는 소수 자릿수 (TransactionForm의 step과 같다). CSV로 들어온 값은 이보다 잘 수 있다

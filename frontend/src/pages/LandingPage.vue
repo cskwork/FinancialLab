@@ -37,13 +37,13 @@
               <LayoutDashboard aria-hidden="true" />
               {{ isOpening ? t('landing.openingDemo') : t('landing.tryDashboard') }}
             </button>
-            <router-link to="/api-playground" class="btn">
+            <button type="button" class="btn btn--lg" :disabled="isOpening" @click="openDemo('/backtest')">
+              <FlaskConical aria-hidden="true" />
+              {{ t('landing.tryBacktest') }}
+            </button>
+            <router-link to="/api-playground" class="btn btn--quiet">
               <Braces aria-hidden="true" />
               {{ t('landing.tryApi') }}
-            </router-link>
-            <router-link to="/docs" class="btn btn--quiet">
-              <FileCode2 aria-hidden="true" />
-              {{ t('landing.javaDocs') }}
             </router-link>
           </div>
           <i18n-t scope="global" keypath="landing.demoNote" tag="p" class="demo-note">
@@ -160,7 +160,6 @@ import { useI18n } from 'vue-i18n'
 import {
   LayoutDashboard,
   Braces,
-  FileCode2,
   Wallet,
   FlaskConical,
   Activity,

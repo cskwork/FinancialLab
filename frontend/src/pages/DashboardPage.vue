@@ -2,14 +2,14 @@
   <div class="page dashboard-page">
     <TitleBlock :title="t('dashboard.title')" sheet="01 / 04" :sheet-label="t('pad.sheet')">
       <template v-if="portfolioStore.currentPortfolio" #default>
-        {{ portfolioStore.currentPortfolio.name }}
+        {{ displaySampleText(portfolioStore.currentPortfolio.name, locale) }}
       </template>
       <template v-if="portfolioStore.portfolios.length > 0" #actions>
         <div class="field portfolio-selector">
           <label for="portfolio-select">{{ t('dashboard.portfolio') }}</label>
           <select id="portfolio-select" v-model="selectedPortfolioId" @change="handlePortfolioChange">
             <option v-for="portfolio in portfolioStore.portfolios" :key="portfolio.id" :value="portfolio.id">
-              {{ portfolio.name }} ({{ portfolio.baseCurrency }})
+              {{ displaySampleText(portfolio.name, locale) }} ({{ portfolio.baseCurrency }})
             </option>
           </select>
         </div>
@@ -48,7 +48,7 @@
 
       <!-- 거래가 없는 포트폴리오: 의미 없는 '--' 대신 이유와 다음 행동을 보여준다 -->
       <EmptySheet v-if="isEmptyPortfolio">
-        {{ t('dashboard.emptyPortfolio', { name: portfolioStore.currentPortfolio?.name ?? '' }) }}
+        {{ t('dashboard.emptyPortfolio', { name: displaySampleText(portfolioStore.currentPortfolio?.name ?? '', locale) }) }}
         <template #action>
           <div v-if="configStore.isMockMode" class="sample-offer">
             <p id="sample-hint" class="sample-hint">
@@ -113,7 +113,7 @@
                     <tr v-for="holding in holdings" :key="holding.symbol">
                       <th scope="row" class="symbol">{{ holding.symbol }}</th>
                       <td :data-label="t('dashboard.shares')" class="num">{{ formatShares(holding.shares, locale) }}</td>
-                      <td :data-label="t('dashboard.avgCost')" class="num">{{ formatUsd(holding.avgCost, locale) }}</td>
+                      <td :data-label="t('dashboard.avgCost')" class="num">{{ formatUnitCost(holding.avgCost, locale) }}</td>
                       <td :data-label="t('dashboard.lastPrice')" class="num">
                         <span v-if="isValuedAtCost(holding.symbol)" class="at-cost">{{ t('dashboard.valuedAtCost') }}</span>
                         <template v-else>{{ formatUsd(holding.marketValue / holding.shares, locale) }}</template>
@@ -225,9 +225,10 @@ import { useAnalyticsStore } from '@/stores/analyticsStore'
 import { useGoalPlanStore } from '@/stores/goalPlanStore'
 import { useConfigStore } from '@/stores/configStore'
 import { DEMO_EMAIL, ensureDemoPortfolio } from '@/utils/seedLoader'
+import { displaySampleText } from '@/utils/sampleText'
 import { isCashMovement, netAmount } from '@/utils/cashLedger'
 import { logger } from '@/utils/logger'
-import { formatDateTime, formatNumber, formatSessionDay, formatShares, formatSignedUsd, formatUsd } from '@/utils/localeFormat'
+import { formatDateTime, formatNumber, formatSessionDay, formatShares, formatSignedUsd, formatUnitCost, formatUsd } from '@/utils/localeFormat'
 import { failureMessage, transactionTypeLabel } from '@/utils/localizedMessages'
 import { useToast } from '@/composables/useToast'
 import TitleBlock from '@/components/pad/TitleBlock.vue'

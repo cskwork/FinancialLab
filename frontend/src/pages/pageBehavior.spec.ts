@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import i18n from '@/i18n'
 import Decimal from 'decimal.js'
 import { apiClient } from '@/services/api'
+import { moneyUnit } from '@/composables/useMoneyUnit'
 import { db } from '@/services/db/schema'
 import { useAuthStore } from '@/stores/authStore'
 import { useConfigStore } from '@/stores/configStore'
@@ -15,6 +16,7 @@ import { useAnalyticsStore } from '@/stores/analyticsStore'
 import GoalsPlansPage from './GoalsPlansPage.vue'
 import TransactionsPage from './TransactionsPage.vue'
 import BacktestLabPage from './BacktestLabPage.vue'
+import { runBacktest as computeBacktest } from '@/utils/backtest'
 
 let app: App | undefined
 let router: Router
@@ -146,6 +148,51 @@ describe('goal and plan forms', () => {
     await settle()
     expect(updatePlan.mock.calls[0]![1]).toMatchObject({ isActive: false, startDate: plan.startDate })
     expect(button('Resume')).toBeDefined()
+  })
+
+  it('puts a new goal first and marks it as just saved', async () => {
+    const store = useGoalPlanStore()
+    store.goals = [{ id: 4, portfolioId: 1, name: 'Home', targetAmount: 1000, currentAmount: 0, targetDate: '2045-12-31T00:00:00Z' }]
+    vi.spyOn(apiClient, 'createGoal').mockImplementation(async (body) => ({ success: true, data: { ...body, currentAmount: body.currentAmount ?? 0, id: 9 } }))
+    const host = await mount(GoalsPlansPage, '/goals-plans')
+    host.querySelector<HTMLButtonElement>('#goal-add')!.click()
+    await nextTick()
+    input(host, 'goal-name', 'Trip')
+    host.querySelector('#goal-form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle()
+    const rows = [...host.querySelectorAll('li[id^="goal-"]')]
+    expect(rows.map(({ id }) => id)).toEqual(['goal-9', 'goal-4'])
+    expect(rows[0]!.textContent).toContain('Just saved')
+    expect(rows[1]!.textContent).not.toContain('Just saved')
+  })
+
+  it('takes won on the Korean page and stores dollars', async () => {
+    i18n.global.locale.value = 'ko'
+    const create = vi.spyOn(apiClient, 'createGoal').mockImplementation(async (body) => ({ success: true, data: { ...body, currentAmount: body.currentAmount ?? 0, id: 9 } }))
+    const host = await mount(GoalsPlansPage, '/goals-plans')
+    host.querySelector<HTMLButtonElement>('#goal-add')!.click()
+    await nextTick()
+    input(host, 'goal-name', '여행')
+    input(host, 'goal-target', '3000000')
+    await nextTick()
+    expect(host.querySelector('#goal-target-other')!.textContent).toContain('$2,142.86')
+    host.querySelector('#goal-form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle()
+    expect(create.mock.calls[0]![0]).toMatchObject({ targetAmount: 2142.8571, currentAmount: 0 })
+    expect(host.querySelector('#goal-9')!.textContent).toContain('3,000,000원')
+  })
+
+  it('reads a number typed as dollars as won once the visitor switches the unit', async () => {
+    i18n.global.locale.value = 'ko'
+    moneyUnit.value = 'USD'
+    const host = await mount(GoalsPlansPage, '/goals-plans')
+    host.querySelector<HTMLButtonElement>('#goal-add')!.click()
+    await nextTick()
+    input(host, 'goal-target', '3000000')
+    host.querySelector<HTMLButtonElement>('.money-field .unit button')!.click()
+    await nextTick()
+    expect(host.querySelector<HTMLInputElement>('#goal-target')!.value).toBe('3000000')
+    expect(host.querySelector('#goal-target-other')!.textContent).toContain('$2,142.86')
   })
 
   it('does not replace the session-expiry login destination with dashboard after portfolio loading', async () => {
@@ -314,11 +361,75 @@ describe('backtest links that cannot run', () => {
   })
 
   it.each([
-    ['dca=100&start=2025-03-20&end=2025-04-25', 'This period has 0 sessions of sample prices.'],
+    ['dca=100&start=2025-03-20&end=2025-04-25', 'There are no prices for these dates.'],
     ['dca=abc', 'This link has a missing or unreadable symbol, interval or amount.']
   ])('explains %s', async (query, message) => {
     const host = await mount(BacktestLabPage, `/backtest?symbol=SPY&interval=WEEKLY&${query}`)
     await vi.waitFor(() => expect(host.querySelector('.results')!.textContent).toContain(message))
     expect(host.querySelector('#bt-amount-error')).toBeNull()
+  })
+
+  describe('with a full sample', () => {
+    const ran = vi.fn()
+    beforeEach(async () => {
+      ran.mockClear()
+      await db.candles.clear()
+      await db.candles.bulkAdd(Array.from({ length: 60 }, (_, i) => {
+        const date = new Date(Date.UTC(2024, 0, 2 + i)).toISOString().slice(0, 10)
+        return { symbol: 'SPY', date, open: 100, high: 100, low: 100, close: 100 + i, volume: 1 }
+      }))
+      vi.stubGlobal('Worker', class {
+        onmessage: ((event: { data: unknown }) => void) | null = null
+        postMessage({ params }: { params: Parameters<typeof computeBacktest>[0] }) {
+          ran(params)
+          queueMicrotask(() => this.onmessage?.({ data: { type: 'success', data: computeBacktest(params) } }))
+        }
+        terminate() {}
+      })
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('refuses dates without prices instead of quietly calculating a shorter period', async () => {
+      const host = await mount(BacktestLabPage, '/backtest')
+      await vi.waitFor(() => expect(host.querySelector('.verdict')).not.toBeNull())
+      ran.mockClear()
+      input(host, 'bt-start', '2020-01-02')
+      await nextTick()
+      expect(host.querySelector('#bt-date-error')!.textContent).toContain('Choose dates from Jan 2, 2024 to Mar 1, 2024.')
+      expect(host.querySelector<HTMLButtonElement>('.run-btn')!.disabled).toBe(true)
+      host.querySelector('.form-grid')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      await settle()
+      expect(ran).not.toHaveBeenCalled()
+      host.querySelector<HTMLButtonElement>('#bt-date-error button')!.click()
+      await nextTick()
+      expect(host.querySelector<HTMLInputElement>('#bt-start')!.value).toBe('2024-01-02')
+      expect(host.querySelector<HTMLButtonElement>('.run-btn')!.disabled).toBe(false)
+    })
+
+    it('says so when a link asks for a longer period than the prices cover', async () => {
+      const host = await mount(BacktestLabPage, '/backtest?symbol=SPY&interval=MONTHLY&dca=70&start=2020-01-02&end=2024-03-01')
+      await vi.waitFor(() => expect(host.querySelector('.shortened')?.textContent).toContain('Only Jan 2, 2024 to Mar 1, 2024 was calculated'))
+      expect(router.currentRoute.value.query.start).toBe('2024-01-02')
+    })
+
+    it.each(['', '0'])('needs only the monthly amount: starting cash "%s" covers every buy', async (capital) => {
+      const host = await mount(BacktestLabPage, '/backtest')
+      await vi.waitFor(() => expect(host.querySelector('.verdict')).not.toBeNull())
+      input(host, 'bt-dca', '70')
+      input(host, 'bt-capital', capital)
+      await nextTick()
+      expect(host.querySelector('.schedule')!.textContent).toBe('3 buys, $210.00 in all.')
+      host.querySelector('.form-grid')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      await vi.waitFor(() => expect(ran.mock.lastCall![0]).toMatchObject({ dcaAmount: 70, initialCapital: 210 }))
+      await vi.waitFor(() => expect(host.querySelector('.verdict-lead')?.textContent).toContain('Putting in $210.00 over 60 days, in 3 buys'))
+    })
+
+    it('keeps a starting cash written in an older link', async () => {
+      const host = await mount(BacktestLabPage, '/backtest?symbol=SPY&interval=MONTHLY&dca=70&capital=400&start=2024-01-02&end=2024-03-01')
+      await vi.waitFor(() => expect(host.querySelector('.verdict')).not.toBeNull())
+      expect(ran.mock.lastCall![0]).toMatchObject({ initialCapital: 400 })
+      expect(host.querySelector<HTMLInputElement>('#bt-capital')!.value).toBe('400')
+      expect(host.querySelector('.verdict-basis')!.textContent).toContain('$190.00 of unspent cash')
+    })
   })
 })

@@ -79,12 +79,15 @@ function runMetricsWorker(returns: number[]): Promise<MetricsWorkerResult> {
   })
 }
 
+/** 대시보드가 쓰는 위험 지표. 현금은 거래 원장(cashLedger)에서 따로 계산한다. */
+type RiskMetrics = Omit<MetricSnapshotResponse, 'cash'>
+
 function composeMetricSnapshot(
   portfolioId: number,
   totalValue: number,
   returns: number[],
   workerResult: MetricsWorkerResult
-): MetricSnapshotResponse {
+): RiskMetrics {
   const pnlDaily = returns.at(-1) ? (returns.at(-1)! / 100) * totalValue : 0
   const cumulativeReturn = returns.reduce(
     (acc, ret) => acc.times(new Decimal(1).plus(ret / 100)),
@@ -97,7 +100,6 @@ function composeMetricSnapshot(
     portfolioId,
     asOf: new Date().toISOString(),
     totalValue,
-    cash: 0,
     pnlDaily,
     pnlYTD,
     volatility: workerResult.volatility,
@@ -114,7 +116,7 @@ export const useAnalyticsStore = defineStore('analytics', () => {
   const configStore = useConfigStore()
 
   const holdings = ref<HoldingResponse[]>([])
-  const metrics = ref<MetricSnapshotResponse | null>(null)
+  const metrics = ref<RiskMetrics | null>(null)
   const performance = shallowRef<PerformanceReport | null>(null)
   const performanceStatus = ref<PerformanceStatus>('idle')
   let performanceRun = 0

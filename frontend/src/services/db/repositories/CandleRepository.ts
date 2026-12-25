@@ -15,6 +15,11 @@ export class CandleRepository {
   async findBySymbol(symbol: string): Promise<Candle[]> {
     return await db.candles.where('symbol').equals(symbol).sortBy('date')
   }
+
+  /** 샘플 시세의 마지막 거래일. 시세가 없으면 undefined */
+  async lastDay(): Promise<string | undefined> {
+    return (await db.candles.orderBy('date').last())?.date
+  }
 }
 
 // Singleton export

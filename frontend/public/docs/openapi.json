@@ -780,7 +780,7 @@
         ],
         "summary": "Portfolio risk metrics",
         "operationId": "getPortfolioMetrics",
-        "description": "Volatility, Sharpe ratio and maximum drawdown of the current holdings over the sample prices. cash is always 0.",
+        "description": "Volatility, Sharpe ratio and maximum drawdown of the current holdings over the sample prices, with the cash left in the ledger.",
         "parameters": [
           {
             "name": "id",
@@ -804,7 +804,7 @@
                   "portfolioId": 1,
                   "asOf": "2024-01-02T14:30:00Z",
                   "totalValue": 31930.3,
-                  "cash": 0,
+                  "cash": 3975.4,
                   "pnlDaily": 0,
                   "pnlYTD": 0,
                   "volatility": 3.97,
@@ -1767,25 +1767,35 @@
             "format": "date-time"
           },
           "totalValue": {
-            "type": "number"
+            "type": "number",
+            "description": "Shares only, at the last sample close. Cash is not included."
           },
           "cash": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Deposits and sales minus buys, withdrawals and fees. null when the ledger has no usable deposit or withdrawal amounts, so the balance is unknown."
           },
           "pnlDaily": {
-            "type": "number"
+            "type": "number",
+            "description": "The last daily return of the current mix, times totalValue."
           },
           "pnlYTD": {
-            "type": "number"
+            "type": "number",
+            "description": "Not this calendar year, despite the name. The daily returns of the current mix, compounded over the whole sample (2024-01-02 to 2024-04-01), times totalValue. It assumes today's shares were held all along, so it differs from the total PnL on the dashboard."
           },
           "volatility": {
-            "type": "number"
+            "type": "number",
+            "description": "Annualized, in percent."
           },
           "sharpe": {
-            "type": "number"
+            "type": "number",
+            "description": "Annualized, with a 2% risk-free rate."
           },
           "maxDrawdown": {
-            "type": "number"
+            "type": "number",
+            "description": "Largest fall from an earlier high, in percent."
           }
         },
         "required": [

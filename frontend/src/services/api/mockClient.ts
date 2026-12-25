@@ -17,6 +17,7 @@ import {
 import { calculateHoldingsFromTransactions, type Holding as FifoHolding } from '@/utils/fifoCalculator'
 import * as schemas from './schemas'
 import { calculateMetrics } from '@/utils/metrics'
+import { cashBalance } from '@/utils/cashLedger'
 import { normalizeSymbol } from '@/utils/symbol'
 
 /**
@@ -119,7 +120,6 @@ function computePortfolioMetrics(
       returns: [] as number[],
       snapshot: {
         totalValue: 0,
-        cash: 0,
         pnlDaily: 0,
         pnlYTD: 0,
         volatility: 0,
@@ -169,7 +169,6 @@ function computePortfolioMetrics(
     returns,
     snapshot: {
       totalValue,
-      cash: 0,
       pnlDaily,
       pnlYTD,
       volatility,
@@ -704,9 +703,10 @@ export class MockApiClient {
 
   async getPortfolioMetrics(portfolioId: number): Promise<ApiResponse<schemas.MetricSnapshotResponse>> {
     try {
-      const { holdings, candlesBySymbol, totalValue } = await computeHoldingsData(portfolioId)
+      const { holdings, candlesBySymbol, totalValue, transactions } = await computeHoldingsData(portfolioId)
       const { snapshot } = computePortfolioMetrics(holdings, candlesBySymbol, totalValue)
 
+      const cash = cashBalance(transactions)
       const asOf = new Date()
 
       await metricSnapshotRepository.clearForPortfolio(portfolioId)
@@ -714,7 +714,7 @@ export class MockApiClient {
         portfolioId,
         asOf,
         totalValue: snapshot.totalValue,
-        cash: snapshot.cash,
+        cash,
         pnlDaily: snapshot.pnlDaily,
         pnlYTD: snapshot.pnlYTD,
         volatility: snapshot.volatility,
@@ -727,7 +727,7 @@ export class MockApiClient {
         portfolioId,
         asOf: toISOString(asOf),
         totalValue: snapshot.totalValue,
-        cash: snapshot.cash,
+        cash,
         pnlDaily: snapshot.pnlDaily,
         pnlYTD: snapshot.pnlYTD,
         volatility: snapshot.volatility,

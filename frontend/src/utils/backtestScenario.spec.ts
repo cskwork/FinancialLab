@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capitalForEveryPurchase, hasScenarioQuery, invalidFields, scenarioFromQuery, scenarioToQuery, type BacktestScenario } from './backtestScenario'
+import { capitalForEveryPurchase, clampPeriod, hasScenarioQuery, invalidFields, periodLength, scenarioFromQuery, scenarioToQuery, type BacktestScenario } from './backtestScenario'
 
 const scenario: BacktestScenario = {
   symbol: 'SPY', interval: 'MONTHLY', dcaAmount: 100, capital: 400, startDate: '2024-01-02', endDate: '2024-04-01'
@@ -59,4 +59,31 @@ describe('capitalForEveryPurchase', () => {
   it('never exceeds the largest amount the form accepts', () => {
     expect(capitalForEveryPurchase(sessions, 'MONTHLY', 1_000_000_000)).toBe(1_000_000_000)
   })
+})
+
+describe('the period the sample prices cover', () => {
+  const range = { start: '2024-01-02', end: '2024-04-01' }
+
+  it('rejects a period that reaches outside it', () => {
+    expect(invalidFields({ ...scenario, startDate: '2020-01-01' }, range)).toEqual(['range'])
+    expect(invalidFields({ ...scenario, endDate: '2024-12-31' }, range)).toEqual(['range'])
+    expect(invalidFields(scenario, range)).toEqual([])
+    expect(invalidFields({ ...scenario, startDate: '2024-05-01', endDate: '2024-04-01' }, range)).toEqual(['dates'])
+  })
+
+  it('shortens a longer request and says so', () => {
+    expect(clampPeriod('2020-01-01', '2024-12-31', range)).toEqual({ startDate: range.start, endDate: range.end, shortened: true })
+    expect(clampPeriod('2024-02-01', '2024-03-01', range)).toEqual({ startDate: '2024-02-01', endDate: '2024-03-01', shortened: false })
+    expect(clampPeriod('2025-01-01', '2025-02-01', range)).toEqual({ startDate: '2025-01-01', endDate: '2025-02-01', shortened: false })
+  })
+
+  it('states its length the way people say it', () => {
+    expect(periodLength('2024-01-02', '2024-04-01')).toEqual({ unit: 'months', count: 3 })
+    expect(periodLength('2024-01-02', '2024-01-31')).toEqual({ unit: 'days', count: 30 })
+  })
+})
+
+it('sets aside the exact cents for every purchase', () => {
+  const days = Array.from({ length: 3 }, (_, i) => `2024-0${i + 1}-02`)
+  expect(capitalForEveryPurchase(days, 'MONTHLY', 0.1)).toBe(0.3)
 })

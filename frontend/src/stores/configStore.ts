@@ -15,10 +15,16 @@ const STORAGE_KEYS = {
 export type BackendMode = 'mock' | 'live'
 export type Locale = 'ko' | 'en'
 
+/** 처음 온 방문자에게는 브라우저가 선호하는 언어를 보여 준다. 두 언어 모두 없으면 영어다. */
+export function preferredLocale(languages: readonly string[]): Locale {
+  const primary = languages.map((tag) => tag.toLowerCase().split('-')[0])
+  return primary.find((tag): tag is Locale => tag === 'ko' || tag === 'en') ?? 'en'
+}
+
 export const useConfigStore = defineStore('config', () => {
   const backendMode = ref<BackendMode>('mock')
   const backendUrl = ref<string>('http://localhost:8080')
-  const locale = ref<Locale>('en') // 기본 언어: 영어
+  const locale = ref<Locale>(preferredLocale(navigator.languages ?? [navigator.language])) // 고른 언어가 저장되어 있으면 restore가 바꾼다
   // 공개 데모 빌드(VITE_DEMO_ONLY=true): CSP가 원격 백엔드를 막으므로 저장된 Live 설정과 무관하게 Mock만 사용
   const isDemoOnly = import.meta.env.VITE_DEMO_ONLY === 'true'
 

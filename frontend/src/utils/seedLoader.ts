@@ -11,6 +11,7 @@ import { portfolioRepository } from '@/services/db/repositories/PortfolioReposit
 import { goalRepository } from '@/services/db/repositories/GoalRepository'
 import { planRepository } from '@/services/db/repositories/PlanRepository'
 import { isCashMovement } from './cashLedger'
+import { SAMPLE_NAMES, type SampleLocale } from './sampleText'
 import { logger } from './logger'
 
 /**
@@ -76,15 +77,7 @@ export const DEMO_EMAIL = 'demo@finlab.app'
 export const DEMO_SEED_FLAG = 'finlab_demo_seed_v1'
 
 /** New samples are kept separate from portfolios and records the visitor already owns. */
-export const DEMO_PORTFOLIO_NAME = 'FinLab 샘플 포트폴리오 (2024)'
-
-/** 샘플은 처음 만들 때의 화면 언어로 저장한다. 이름과 메모는 그 뒤로 사용자의 기록이므로 언어를 바꿔도 고치지 않는다. */
-type SampleLocale = 'ko' | 'en'
-
-const SAMPLE_NAMES: Record<SampleLocale, { portfolio: string; retirement: string; college: string }> = {
-  ko: { portfolio: DEMO_PORTFOLIO_NAME, retirement: '2045년 은퇴 자금', college: '자녀 대학 등록금' },
-  en: { portfolio: 'FinLab sample portfolio (2024)', retirement: 'Retirement 2045', college: "Children's college fund" }
-}
+export const DEMO_PORTFOLIO_NAME = SAMPLE_NAMES.ko.portfolio
 
 export interface DemoSeedResult {
   demoPortfolioId: number

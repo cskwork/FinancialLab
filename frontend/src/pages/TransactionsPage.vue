@@ -1,7 +1,7 @@
 <template>
   <div class="page transactions-page">
     <TitleBlock :title="t('transactions.title')" sheet="02 / 04">
-      <template v-if="portfolioStore.currentPortfolio" #default>{{ portfolioStore.currentPortfolio.name }}</template>
+      <template v-if="portfolioStore.currentPortfolio" #default>{{ displaySampleText(portfolioStore.currentPortfolio.name, locale) }}</template>
       <template #actions>
         <button
           type="button"
@@ -183,11 +183,12 @@ import {
 import { CSV_COLUMNS, csvFileName, downloadCsv, transactionsToCsv } from '@/utils/csvExport'
 import { toDateInputValue } from '@/utils/dateInput'
 import { failureMessage, transactionTypeLabel } from '@/utils/localizedMessages'
+import { displaySampleText } from '@/utils/sampleText'
 import { draftFromTransaction, type TransactionDraft } from '@/utils/transactionDraft'
 
 const router = useRouter()
 const route = useRoute()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const authStore = useAuthStore()
 const portfolioStore = usePortfolioStore()
 const transactionStore = useTransactionStore()
@@ -210,7 +211,7 @@ const searchQuery = ref(initialFilter.query)
 const typeOptions: TypeFilter[] = ['ALL', ...TRANSACTION_TYPES]
 
 const filteredTransactions = computed(() =>
-  filterTransactions(transactionStore.sortedTransactions, { type: filterType.value, query: searchQuery.value })
+  filterTransactions(transactionStore.sortedTransactions.map((tx) => ({ ...tx, note: displaySampleText(tx.note, locale.value) })), { type: filterType.value, query: searchQuery.value })
 )
 
 const typeCounts = computed(() => countByType(transactionStore.transactions))

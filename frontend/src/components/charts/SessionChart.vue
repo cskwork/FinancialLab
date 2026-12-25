@@ -49,12 +49,14 @@
         <!-- x month ticks -->
         <g class="x-axis">
           <line :x1="pad.l" :x2="width - pad.r" :y1="height - pad.b" :y2="height - pad.b" class="axis" />
+          <path v-for="i in breaks" :key="`break-${i}`" :d="breakMark(i)" class="axis-break" />
           <g v-for="tick in xTicks" :key="tick.i">
             <line :x1="x(tick.i)" :x2="x(tick.i)" :y1="height - pad.b" :y2="height - pad.b + 6" class="axis" />
             <text :x="x(tick.i)" :y="height - pad.b + 20" class="tick-label" :text-anchor="tick.anchor">{{ tick.label }}</text>
           </g>
         </g>
 
+        <path v-if="breaks.length > 0" :d="bridgePath" class="bridge" />
         <path v-if="band" :d="bandPath" :fill="`url(#${hatchId})`" />
         <path
           v-for="item in series"
@@ -85,7 +87,7 @@
       </svg>
       <p v-else-if="dates.length === 1" class="single">{{ t('chart.singleSession') }}</p>
     </div>
-    <figcaption class="caption"><slot name="caption" /></figcaption>
+    <figcaption class="caption"><slot name="caption" /><span v-if="breaks.length > 0" class="break-note">{{ t('chart.breakNote') }}</span></figcaption>
   </figure>
 </template>
 
@@ -107,6 +109,7 @@ export interface ChartMarker {
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { nearestSlot, timelineBreaks, timelineSlots } from '@/utils/timeline'
 import { formatCompactUsd, formatSessionDay, formatSessionMonth, formatUsd } from '@/utils/localeFormat'
 
 const props = withDefaults(
@@ -150,9 +153,11 @@ const yDomain = computed<[number, number]>(() => {
 
 const yTicks = computed(() => niceTicks(yDomain.value[0], yDomain.value[1], width.value < 560 ? 4 : 5))
 
+const breaks = computed(() => timelineBreaks(props.dates))
+const slots = computed(() => timelineSlots(props.dates.length, breaks.value))
+
 function x(i: number) {
-  const n = Math.max(props.dates.length - 1, 1)
-  return pad.value.l + (i / n) * (width.value - pad.value.l - pad.value.r)
+  return pad.value.l + (slots.value[i] ?? 0) * (width.value - pad.value.l - pad.value.r)
 }
 
 function y(v: number) {
@@ -166,7 +171,7 @@ function pathFor(item: ChartSeries) {
     .map((value, i) => {
       const px = x(i).toFixed(1)
       const py = y(value).toFixed(1)
-      if (i === 0) return `M${px},${py}`
+      if (i === 0 || breaks.value.includes(i)) return `M${px},${py}`
       return item.step ? `H${px}V${py}` : `L${px},${py}`
     })
     .join('')
@@ -175,9 +180,28 @@ function pathFor(item: ChartSeries) {
 const bandPath = computed(() => {
   const [upper, lower] = props.series
   if (!upper || !lower) return ''
-  const point = (value: number, i: number) => `${x(i).toFixed(1)},${y(value).toFixed(1)}`
-  return `M${upper.values.map(point).join('L')}L${lower.values.map(point).reverse().join('L')}Z`
+  const starts = [0, ...breaks.value]
+  return starts
+    .map((start, part) => {
+      const end = starts[part + 1] ?? props.dates.length
+      const edge = ({ values }: ChartSeries) => values.slice(start, end).map((value, i) => `${x(start + i).toFixed(1)},${y(value).toFixed(1)}`)
+      return `M${edge(upper).join('L')}L${edge(lower).reverse().join('L')}Z`
+    })
+    .join('')
 })
+
+/** 날짜가 이어지지 않는 구간: 첫 번째 선의 앞뒤 값을 점선으로만 잇는다 */
+const bridgePath = computed(() => {
+  const values = props.series[0]?.values ?? []
+  return breaks.value.map((i) => `M${x(i - 1)},${y(values[i - 1] ?? 0)}L${x(i)},${y(values[i] ?? 0)}`).join('')
+})
+
+/** 가로축의 빗금 두 개 */
+function breakMark(i: number) {
+  const middle = (x(i - 1) + x(i)) / 2
+  const base = height.value - pad.value.b
+  return [-4, 3].map((shift) => `M${middle + shift - 3},${base + 7}l6,-14`).join('')
+}
 
 // 매수는 선 아래의 위쪽 삼각형, 매도는 선 위의 아래쪽 삼각형: 색 없이도 구분된다
 function markerPath({ index, kind }: ChartMarker) {
@@ -196,8 +220,9 @@ const xTicks = computed(() => {
     if (i > 0 && date.slice(0, 7) === props.dates[i - 1]!.slice(0, 7)) return
     // 자리가 모자라면 앞의 눈금을 빼고 더 최근 달을 남긴다: 마지막 구간이 이전 달처럼 읽히지 않게 한다
     const previous = ticks.at(-1)
-    if (previous && x(i) - x(previous.i) < minGap) ticks.pop()
     const nearEdge = width.value - x(i) < (spansYears ? 40 : 18)
+    // 끝에 맞춘 연도 붙은 이름은 왼쪽으로 절반만큼 더 길다
+    if (previous && x(i) - x(previous.i) < minGap + (nearEdge && spansYears ? 46 : 0)) ticks.pop()
     ticks.push({ i, label: formatSessionMonth(date, locale.value, spansYears), anchor: nearEdge ? 'end' : 'middle' })
   })
   return ticks
@@ -212,9 +237,8 @@ const activeText = computed(() => {
 function onPointer(event: PointerEvent) {
   const svg = event.currentTarget as SVGSVGElement
   const px = event.clientX - svg.getBoundingClientRect().left
-  const n = props.dates.length - 1
   const ratio = (px - pad.value.l) / (width.value - pad.value.l - pad.value.r)
-  activeIndex.value = Math.min(n, Math.max(0, Math.round(ratio * n)))
+  activeIndex.value = nearestSlot(slots.value, ratio)
 }
 
 function onKey(event: KeyboardEvent) {
@@ -354,6 +378,19 @@ onBeforeUnmount(() => observer?.disconnect())
   stroke-width: 1.5;
 }
 
+.axis-break {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.bridge {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+}
+
 .tick-label {
   fill: var(--ink-2);
   font-family: var(--font-figure);
@@ -444,5 +481,9 @@ onBeforeUnmount(() => observer?.disconnect())
   margin-top: var(--space-3);
   font-size: var(--text-sm);
   color: var(--ink-2);
+}
+
+.break-note {
+  margin-left: 0.4em;
 }
 </style>

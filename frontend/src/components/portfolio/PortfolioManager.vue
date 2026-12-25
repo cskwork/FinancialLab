@@ -28,7 +28,7 @@
       <p v-if="message" class="form-error" role="alert">{{ message }}</p>
 
       <ul class="rows">
-        <li v-for="portfolio in store.portfolios" :key="portfolio.id" class="row">
+        <li v-for="portfolio in portfolios" :key="portfolio.id" class="row">
           <form v-if="editing === portfolio.id" class="create" @submit.prevent="rename(portfolio.id)">
             <div class="field">
               <label :for="`portfolio-${portfolio.id}`">{{ t('portfolios.name') }}</label>
@@ -71,18 +71,20 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Pencil, Settings2, Trash2, X } from 'lucide-vue-next'
 import { usePortfolioStore } from '@/stores/portfolioStore'
 import { useToast } from '@/composables/useToast'
 import { failureMessage } from '@/utils/localizedMessages'
 import { PORTFOLIO_NAME_MAX as NAME_MAX, checkPortfolioName } from '@/utils/portfolioName'
+import { displaySampleText } from '@/utils/sampleText'
 
 const emit = defineEmits<{ change: [] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const store = usePortfolioStore()
+const portfolios = computed(() => store.portfolios.map((portfolio) => ({ ...portfolio, name: displaySampleText(portfolio.name, locale.value) })))
 const toast = useToast()
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
@@ -133,7 +135,7 @@ function startDelete(id: number) {
 
 /** 이름이 올바르면 다듬은 이름을, 아니면 사유를 표시하고 null을 돌려준다 */
 function acceptName(raw: string, selfId?: number): string | null {
-  const result = checkPortfolioName(raw, store.portfolios.filter((p) => p.id !== selfId).map((p) => p.name))
+  const result = checkPortfolioName(raw, portfolios.value.filter((p) => p.id !== selfId).map((p) => p.name))
   message.value = result.ok ? '' : t(result.reason === 'empty' ? 'portfolios.nameRequired' : 'portfolios.nameTaken')
   return result.ok ? result.name : null
 }

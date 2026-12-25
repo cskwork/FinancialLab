@@ -59,6 +59,9 @@
               {{ formatSignedUsd(report.points[index]?.totalPnL ?? 0, locale) }}
             </strong>
           </span>
+          <span v-if="lastPriceDay && (dates[index] ?? '') > lastPriceDay" class="readout-stale">
+            {{ t('performance.valuedAt', { date: formatSessionDay(lastPriceDay, locale) }) }}
+          </span>
         </template>
         <template #caption>
           <span class="mark-key"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M0 9h10L5 0Z" /></svg>{{ t('performance.buyMark') }}</span>
@@ -81,7 +84,7 @@ import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import SessionChart, { type ChartMarker, type ChartSeries } from '@/components/charts/SessionChart.vue'
 import type { PerformanceStatus } from '@/stores/analyticsStore'
-import { formatSignedPercent, formatSignedUsd, formatUsd } from '@/utils/localeFormat'
+import { formatSessionDay, formatSignedPercent, formatSignedUsd, formatUsd } from '@/utils/localeFormat'
 import type { PerformanceReport } from '@/utils/portfolioPerformance'
 
 const props = defineProps<{
@@ -96,6 +99,9 @@ const props = defineProps<{
 const { t, locale } = useI18n()
 
 const dates = computed(() => props.report?.points.map((point) => point.date) ?? [])
+
+/** 평가에 쓴 가장 최근 샘플 종가의 날짜. 이 뒤의 거래는 실제 그날의 가치가 아니다. */
+const lastPriceDay = computed(() => [...(props.report?.lastCloses.values() ?? [])].map(({ date }) => date).sort().at(-1))
 
 const series = computed<ChartSeries[]>(() => {
   const points = props.report?.points ?? []
@@ -199,6 +205,10 @@ const markers = computed<ChartMarker[]>(() =>
 }
 
 .readout-pnl strong:not(.negative) {
+  color: var(--ink);
+}
+
+.readout-stale {
   color: var(--ink);
 }
 

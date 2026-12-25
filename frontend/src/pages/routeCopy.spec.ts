@@ -69,7 +69,7 @@ function visibleCopy(host: HTMLElement): string {
   return [clone.textContent ?? '', ...attrs].join('\n')
 }
 
-// 시드와 이름·값이 같은 기록과 사용자가 직접 쓴 기록을 함께 만든다. 저장소만으로는 둘을 구분할 수 없다.
+// 앱이 써 둔 예시 이름과 사용자가 직접 쓴 이름을 함께 만든다.
 const STORED_GOAL_NAMES = ['Retirement 2045', '내 집 마련']
 
 async function loginDemoWithSampleNamedRecords() {
@@ -116,7 +116,7 @@ const routes: Array<[string, Component, string, string]> = [
   ['dashboard', DashboardPage, 'Please login to view your portfolio', '포트폴리오를 보려면 로그인하세요'],
   ['transactions', TransactionsPage, 'Please login to view transactions', '거래 내역을 보려면 로그인하세요'],
   ['goals-plans', GoalsPlansPage, 'Log in to manage goals and plans.', '로그인 후 목표와 계획을 관리할 수 있습니다.'],
-  ['backtest', BacktestLabPage, 'Run Backtest', '백테스트 실행'],
+  ['backtest', BacktestLabPage, 'Run Backtest', '계산하기'],
   ['api-playground', ApiPlaygroundPage, 'Choose an operation to see its fields and send it.', '작업을 고르면 필드를 확인하고'],
   ['docs', DocsPage, 'Documentation Hub', '문서 허브'],
   ['docs-methods', MethodsPage, 'the oldest shares first', '가장 먼저 산 주식부터'],
@@ -337,7 +337,7 @@ describe('route copy in both languages', () => {
     }
   })
 
-  it('shows stored portfolio and goal names as written in both languages, even when they match sample names', async () => {
+  it('shows the bundled sample names in the current language, leaves other names as written and never changes storage', async () => {
     const loginDemo = async () => {
       expect(await useAuthStore().login(DEMO_EMAIL)).toBe(true)
     }
@@ -350,26 +350,26 @@ describe('route copy in both languages', () => {
       expect.arrayContaining(STORED_GOAL_NAMES)
     )
     expect(goalsEn).toContain('Weekly')
-    expect(goalsEn).not.toContain('은퇴 자금')
+    expect(goalsEn).not.toContain('2045년 은퇴 자금')
     mounted?.unmount()
 
     const goalsKoHost = await render(GoalsPlansPage, 'ko', loginDemo)
     await vi.waitFor(() => expect(visibleCopy(goalsKoHost)).toContain('매주'))
     const goalsKo = visibleCopy(goalsKoHost)
     expect([...goalsKoHost.querySelectorAll('h3')].map((el) => el.textContent)).toEqual(
-      expect.arrayContaining(STORED_GOAL_NAMES)
+      expect.arrayContaining(['2045년 은퇴 자금', '내 집 마련'])
     )
     expect(goalsKo).toContain('매주')
-    expect(goalsKo).not.toContain('은퇴 자금')
+    expect(goalsKo).not.toContain('Retirement 2045')
     mounted?.unmount()
 
     const ledgerEn = await render(TransactionsPage, 'en', loginDemo)
     await vi.waitFor(() => expect(ledgerEn.querySelector('.tx-type')).not.toBeNull())
     const ledger = visibleCopy(ledgerEn)
-    expect(ledger).toContain(DEMO_PORTFOLIO_NAME)
-    expect(ledger).not.toContain('FinLab sample portfolio')
+    expect(ledger).toContain('FinLab sample portfolio (2024)')
+    expect(ledger).not.toContain(DEMO_PORTFOLIO_NAME)
     expect(ledgerEn.querySelector('.tx-type')?.textContent).toBe('BUY')
-    expect(ledgerEn.querySelector('.tx-note')?.textContent).toBe('첫 AAPL 매수')
+    expect(ledgerEn.querySelector('.tx-note')?.textContent).toBe('First AAPL buy')
     expect(ledgerEn.querySelector('.tx-date')?.textContent).toMatch(/Jan 2, 2024/)
     mounted?.unmount()
 

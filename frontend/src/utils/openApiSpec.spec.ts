@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import openapi from '../../public/docs/openapi.json'
 import { buildUrl, missingParameters, parseSpec, toCurl, type OpenApiSpec } from './openApiSpec'
+import { specText } from './apiKorean'
 
 const operations = parseSpec(openapi as unknown as OpenApiSpec)
 const operation = (id: string) => operations.find(({ operationId }) => operationId === id)!
@@ -26,6 +27,23 @@ describe('openApiSpec', () => {
     expect(curl).toContain("curl -X POST 'http://localhost:8080/v1/portfolios/1/goals'")
     expect(curl).toContain('Bearer $TOKEN')
     expect(curl).toContain(`'{"name":"Dad'\\''s car"}'`)
+  })
+
+  it('has a Korean sentence for every description the playground shows', () => {
+    const texts = operations.flatMap((op) => [
+      op.description,
+      ...[...op.parameters, ...op.bodyFields, ...op.responseFields, ...op.responses].map(({ description }) => description)
+    ]).filter(Boolean)
+    expect(texts.length).toBeGreaterThan(60)
+    expect([...new Set(texts)].filter((text) => !/[가-힣]/.test(specText(text, 'ko')))).toEqual([])
+    expect(specText('Oldest first.', 'en')).toBe('Oldest first.')
+  })
+
+  it('explains the metric fields a reader cannot check by name', () => {
+    const fields = operation('getPortfolioMetrics').responseFields
+    expect(fields.find(({ name }) => name === 'cash')).toMatchObject({ type: 'number | null' })
+    expect(fields.find(({ name }) => name === 'pnlYTD')!.description).toContain('Not this calendar year')
+    expect(operation('getHoldings').responseFields.map(({ name }) => name)).toContain('avgCost')
   })
 
   it('ignores entries without an operation id', () => {

@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach, expect, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useConfigStore } from './configStore'
+import { preferredLocale, useConfigStore } from './configStore'
 
 describe('configStore', () => {
   beforeEach(() => {
@@ -49,6 +49,26 @@ describe('configStore', () => {
     localStorage.setItem('finlab_backend_url', 'https://example.test')
     store.restore()
     expect(store.backendUrl).toBe('https://example.test')
+  })
+
+  it('starts in the first language of the browser that the app speaks', () => {
+    expect(preferredLocale(['ko-KR', 'ko', 'en-US'])).toBe('ko')
+    expect(preferredLocale(['en-GB', 'ko'])).toBe('en')
+    expect(preferredLocale(['ja', 'ko'])).toBe('ko')
+    expect(preferredLocale(['fr'])).toBe('en')
+    expect(preferredLocale([])).toBe('en')
+  })
+
+  it('uses the browser language until the visitor picks one', () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ko-KR'])
+    setActivePinia(createPinia())
+    const store = useConfigStore()
+    store.restore()
+    expect(store.locale).toBe('ko')
+    localStorage.setItem('finlab_locale', 'en')
+    store.restore()
+    expect(store.locale).toBe('en')
+    vi.restoreAllMocks()
   })
 
   it('defaults to English locale when no stored locale exists', () => {

@@ -3,6 +3,7 @@ package io.github.cskwork.finlab.holding.application;
 import io.github.cskwork.finlab.marketdata.application.MarketDataService;
 import io.github.cskwork.finlab.marketdata.domain.Candle;
 import io.github.cskwork.finlab.transaction.application.TransactionService;
+import io.github.cskwork.finlab.transaction.domain.CashLedger;
 import io.github.cskwork.finlab.transaction.domain.FifoLedger;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -33,7 +34,8 @@ public class HoldingService {
     /** Shares one consistent FIFO valuation and batch-loaded history with metrics computation. */
     public Valuation valuation(long portfolioId, long userId) {
         // Reading the ledger enforces ownership, including portfolios with no transactions.
-        var positions = FifoLedger.replay(transactions.ledger(portfolioId, userId)).holdings();
+        var ledger = transactions.ledger(portfolioId, userId);
+        var positions = FifoLedger.replay(ledger).holdings();
         var histories = marketData.histories(positions.keySet());
         var holdings = new ArrayList<HoldingView>();
         var lastUpdated = clock.instant();
@@ -46,13 +48,14 @@ public class HoldingService {
             holdings.add(new HoldingView(id++, portfolioId, position.symbol(), position.shares(),
                     position.avgCost(), marketValue, marketValue.subtract(costBasis), lastUpdated));
         }
-        return new Valuation(List.copyOf(holdings), histories);
+        return new Valuation(List.copyOf(holdings), histories, CashLedger.balance(ledger));
     }
 
     public record HoldingView(long id, long portfolioId, String symbol, BigDecimal shares, BigDecimal avgCost,
                               BigDecimal marketValue, BigDecimal unrealizedPnL, Instant lastUpdated) {
     }
 
-    public record Valuation(List<HoldingView> holdings, Map<String, List<Candle>> histories) {
+    /** cash is null when the ledger does not say how much is left. */
+    public record Valuation(List<HoldingView> holdings, Map<String, List<Candle>> histories, BigDecimal cash) {
     }
 }

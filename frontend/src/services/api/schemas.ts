@@ -223,7 +223,8 @@ export const MetricSnapshotResponseSchema = z.object({
   portfolioId: z.number(),
   asOf: z.string().datetime(),
   totalValue: z.number(),
-  cash: z.number(),
+  /** 원장에 남은 현금. 입출금 금액이 없어 알 수 없으면 null */
+  cash: z.number().nullable(),
   pnlDaily: z.number(),
   pnlYTD: z.number(),
   volatility: z.number(),

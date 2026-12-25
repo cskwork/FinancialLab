@@ -62,6 +62,11 @@ export function cashChange(tx: CashFields): number | null {
   return tx.type === 'BUY' || tx.type === 'WITHDRAW' ? -net : net
 }
 
+/** 위험 지표 API의 cash. 거래가 없으면 0이고, 입출금 금액을 몰라 잔액을 알 수 없으면 null이다. 백엔드 CashLedger와 같은 규칙이다. */
+export function cashBalance(transactions: Transaction[]): number | null {
+  return transactions.length === 0 ? 0 : buildCashLedger(transactions).balance
+}
+
 export function buildCashLedger(transactions: Transaction[]): CashLedger {
   const steps = new Map<number, CashStep>()
   let balance: Decimal | null = new Decimal(0)

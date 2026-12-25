@@ -10,7 +10,7 @@
           <dt class="fig">{{ field.name }}</dt>
           <dd>
             <span class="kind">{{ field.type }}<template v-if="field.required">, {{ t('playground.required') }}</template></span>
-            {{ field.description }}
+            {{ specText(field.description, locale) }}
           </dd>
         </div>
       </dl>
@@ -21,7 +21,20 @@
       <dl class="rows">
         <div v-for="response in operation.responses" :key="response.status">
           <dt class="fig">{{ response.status }}</dt>
-          <dd>{{ response.description }}</dd>
+          <dd>{{ specText(response.description, locale) }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section v-if="operation.responseFields.length > 0" class="wide" aria-labelledby="response-fields-heading">
+      <h3 id="response-fields-heading">{{ t('playground.responseFields') }}</h3>
+      <dl class="rows">
+        <div v-for="field in operation.responseFields" :key="field.name">
+          <dt class="fig">{{ field.name }}</dt>
+          <dd>
+            <span class="kind">{{ field.type }}</span>
+            {{ specText(field.description, locale) }}
+          </dd>
         </div>
       </dl>
     </section>
@@ -31,10 +44,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { specText } from '@/utils/apiKorean'
 import type { ApiOperation } from '@/utils/openApiSpec'
 
 const props = defineProps<{ operation: ApiOperation }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const fields = computed(() => [...props.operation.parameters, ...props.operation.bodyFields])
 </script>
@@ -42,7 +56,7 @@ const fields = computed(() => [...props.operation.parameters, ...props.operation
 <style scoped>
 .reference {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
   gap: var(--space-8);
   margin-top: var(--space-10);
 }
@@ -51,6 +65,14 @@ const fields = computed(() => [...props.operation.parameters, ...props.operation
   margin: 0;
   padding-bottom: var(--space-2);
   border-bottom: 2px solid var(--rule-strong);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.wide dd {
+  max-width: 68ch;
 }
 
 .rows {

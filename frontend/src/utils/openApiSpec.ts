@@ -5,7 +5,7 @@
 
 interface JsonSchema {
   $ref?: string
-  type?: string
+  type?: string | string[]
   format?: string
   enum?: string[]
   description?: string
@@ -60,6 +60,8 @@ export interface ApiOperation {
   /** 본문을 받지 않는 작업은 undefined */
   bodyExample: unknown
   responses: Array<{ status: string; description: string }>
+  /** 성공 응답의 필드. 목록이면 한 항목의 필드다. */
+  responseFields: ApiField[]
   responseExample: unknown
 }
 
@@ -67,6 +69,11 @@ export function parseSpec(spec: OpenApiSpec): ApiOperation[] {
   const resolve = (schema?: JsonSchema): JsonSchema => {
     const name = schema?.$ref?.split('/').at(-1)
     return (name ? spec.components?.schemas?.[name] : schema) ?? {}
+  }
+
+  const itemOf = (schema?: JsonSchema): JsonSchema => {
+    const resolved = resolve(schema)
+    return resolved.items ? resolve(resolved.items) : resolved
   }
 
   return Object.entries(spec.paths).flatMap(([path, methods]) =>
@@ -96,6 +103,7 @@ export function parseSpec(spec: OpenApiSpec): ApiOperation[] {
           bodyFields: fieldsOf(resolve(body?.schema)),
           bodyExample: operation.requestBody ? (body?.example ?? {}) : undefined,
           responses: responses.map(([status, response]) => ({ status, description: response.description ?? '' })),
+          responseFields: fieldsOf(itemOf(success?.content?.['application/json']?.schema)),
           responseExample: success?.content?.['application/json']?.example
         }
       ]
@@ -114,7 +122,8 @@ function fieldsOf(schema: JsonSchema): ApiField[] {
 
 function typeName(schema: JsonSchema = {}): string {
   if (schema.enum) return schema.enum.join(' | ')
-  return schema.format ?? schema.type ?? 'any'
+  const type = Array.isArray(schema.type) ? schema.type.join(' | ') : schema.type
+  return schema.format ?? type ?? 'any'
 }
 
 /**

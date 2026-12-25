@@ -21,12 +21,18 @@
       </button>
     </div>
 
+    <!-- 매달 넣은 결과가 궁금해서 이 화면에 온 사람을 계산 화면으로 보낸다 -->
+    <p class="what-if">
+      {{ t('goals.whatIf') }}
+      <router-link to="/backtest" class="plan-link"><FlaskConical aria-hidden="true" />{{ t('goals.whatIfLink') }}</router-link>
+    </p>
+
     <PlanForm v-if="open?.mode === 'create'" class="new-record" :symbols="pricedSymbols ?? []" :saving="saving" @save="create" @cancel="close" />
 
     <LoadingSpinner v-if="store.isLoadingPlans" :message="t('goals.loadingPlans')" />
     <EmptySheet v-else-if="store.plans.length === 0" compact>{{ t('goals.noPlans') }}</EmptySheet>
     <ul v-else class="record-list">
-      <li v-for="plan in store.plans" :key="plan.id">
+      <li v-for="plan in plans" :id="`plan-${plan.id}`" :key="plan.id" :class="{ 'just-saved': justSaved === plan.id }">
         <PlanForm
           v-if="isOpen('edit', plan.id)"
           :plan="plan"
@@ -38,6 +44,7 @@
         <template v-else>
           <div class="record-title">
             <h3>{{ plan.symbol }}</h3>
+            <span v-if="justSaved === plan.id" class="saved-chip">{{ t('goals.justSaved') }}</span>
             <span class="status" :class="{ paused: !nextBuy(plan) }">{{ statusText(plan) }}</span>
           </div>
           <p class="record-figures">
@@ -84,7 +91,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FlaskConical, Pause, Pencil, Play, Plus, Trash2, X } from 'lucide-vue-next'
 import ConfirmStrip from '@/components/common/ConfirmStrip.vue'
@@ -104,8 +111,10 @@ const props = defineProps<{ portfolioId: number }>()
 
 const { t, locale } = useI18n()
 const store = useGoalPlanStore()
-const { open, saving, isOpen, close, run } = useRecordPanel('plan')
+const { open, saving, justSaved, isOpen, close, run } = useRecordPanel('plan')
 const today = toDateInputValue()
+/** 새로 만든 계획부터 보여 준다 */
+const plans = computed(() => store.plans.toSorted((a, b) => b.id - a.id))
 
 // 샘플 시세가 있는 심볼. 조회 전이나 실패 시에는 null이며 백테스트 링크를 표시하지 않는다.
 const pricedSymbols = ref<string[] | null>(null)
@@ -130,12 +139,12 @@ function backtestLink(plan: PlanResponse) {
   return { path: '/backtest', query: { symbol: plan.symbol, interval: plan.interval, dca: String(plan.amountPerInterval) } }
 }
 
-const saved = () => ({ done: t('goals.planSaved'), failedKey: 'goals.planSaveFailed' })
+const saved = (savedId: () => number | undefined) => ({ done: t('goals.planSaved'), failedKey: 'goals.planSaveFailed', savedId })
 
 const create = (values: UpdatePlanRequest) =>
-  run(() => store.createPlan({ ...values, portfolioId: props.portfolioId }), saved())
+  run(() => store.createPlan({ ...values, portfolioId: props.portfolioId }), saved(() => plans.value[0]?.id))
 
-const update = (id: number, values: UpdatePlanRequest) => run(() => store.updatePlan(id, values), saved())
+const update = (id: number, values: UpdatePlanRequest) => run(() => store.updatePlan(id, values), saved(() => id))
 
 function toggle(plan: PlanResponse) {
   const { symbol, amountPerInterval, interval, startDate, endDate, isActive } = plan
@@ -158,6 +167,15 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.what-if {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  margin: 0 0 var(--space-5);
+  color: var(--ink-2);
+}
+
 .status {
   font-family: var(--font-label);
   font-weight: 700;

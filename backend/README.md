@@ -174,8 +174,9 @@ generator require Python 3; the HTTP smoke also uses curl.
 ## Limits
 
 Market prices are bundled samples, not a live feed. Holdings use the latest stored close, or FIFO cost when
-history is absent. Metrics match the mock: latest market-value weights over sampled daily returns, cash fixed
-at **0**, and no cash-flow-adjusted performance calculation. The `pnlYTD` field compounds all available sampled
+history is absent. Metrics match the mock: latest market-value weights over sampled daily returns, cash as
+the ledger balance (`null` when no deposit or withdrawal amount makes it knowable), and no cash-flow-adjusted
+performance calculation. The `pnlYTD` field compounds all available sampled
 returns; it does not select the current calendar year.
 
 Authentication has no refresh tokens, token revocation, registration, or password recovery. The frontend keeps
