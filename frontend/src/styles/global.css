@@ -436,6 +436,123 @@ button {
   border-bottom: 2px solid var(--rule-strong);
 }
 
+/* Records edited in place: goals and plans share these rows and forms */
+.pad-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.pad-form .span-2 {
+  grid-column: 1 / -1;
+}
+
+.pad-form .form-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pad-form .form-preview {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.pad-form .form-preview:empty {
+  display: none;
+}
+
+.pad-form .field input:not([type='checkbox']),
+.pad-form .field select {
+  background-color: var(--paper);
+}
+
+.new-record {
+  padding-bottom: var(--space-5);
+  border-bottom: 3px double var(--rule-strong);
+}
+
+.record-list {
+  list-style: none;
+}
+
+.record-list > li {
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.record-list > li:first-child {
+  padding-top: 0;
+}
+
+.record-list > li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.new-record + .record-list {
+  margin-top: var(--space-5);
+}
+
+.record-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.record-title h3 {
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+.record-figures,
+.record-note {
+  margin: 0 0 var(--space-1);
+}
+
+.record-note {
+  color: var(--ink-2);
+}
+
+.record-note.loss {
+  color: var(--red-pencil);
+}
+
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.record-confirm {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--paper-sunk);
+}
+
+/* the smallest phones: keep the row's actions on one line */
+@media (max-width: 360px) {
+  .record-actions .btn svg {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .record-actions {
+    gap: 0;
+  }
+
+  .record-actions .btn {
+    padding: 0 var(--space-2);
+  }
+
+  .pad-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .badge-status {
   display: inline-flex;
   align-items: center;
@@ -471,6 +588,15 @@ button {
 
 .muted {
   color: var(--ink-2);
+}
+
+.panel .block-head {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+}
+
+.panel .block-head .btn {
+  flex: none;
 }
 
 @media (max-width: 720px) {

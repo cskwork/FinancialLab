@@ -10,6 +10,7 @@ import { userRepository } from '@/services/db/repositories/UserRepository'
 import { portfolioRepository } from '@/services/db/repositories/PortfolioRepository'
 import { goalRepository } from '@/services/db/repositories/GoalRepository'
 import { planRepository } from '@/services/db/repositories/PlanRepository'
+import { isCashMovement } from './cashLedger'
 import { logger } from './logger'
 
 /**
@@ -35,6 +36,7 @@ interface TransactionSeed {
   fee: number
   timestamp: string
   note?: string
+  noteEn?: string
 }
 
 /**
@@ -76,25 +78,35 @@ export const DEMO_SEED_FLAG = 'finlab_demo_seed_v1'
 /** New samples are kept separate from portfolios and records the visitor already owns. */
 export const DEMO_PORTFOLIO_NAME = 'FinLab 샘플 포트폴리오 (2024)'
 
+/** 샘플은 처음 만들 때의 화면 언어로 저장한다. 이름과 메모는 그 뒤로 사용자의 기록이므로 언어를 바꿔도 고치지 않는다. */
+type SampleLocale = 'ko' | 'en'
+
+const SAMPLE_NAMES: Record<SampleLocale, { portfolio: string; retirement: string; college: string }> = {
+  ko: { portfolio: DEMO_PORTFOLIO_NAME, retirement: '2045년 은퇴 자금', college: '자녀 대학 등록금' },
+  en: { portfolio: 'FinLab sample portfolio (2024)', retirement: 'Retirement 2045', college: "Children's college fund" }
+}
+
 export interface DemoSeedResult {
   demoPortfolioId: number
   candlesLoaded: number
   transactionsLoaded: number
 }
 
+/** 메모와 입출금 금액은 비교하지 않는다: 메모는 언어마다 다르고, 이전 버전의 샘플은 입출금 금액 없이 저장되었다 */
 function transactionKey(value: TransactionSeed | Transaction): string {
+  const [qty, price] = isCashMovement(value.type) ? [null, null] : [value.qty ?? null, value.price ?? null]
   return JSON.stringify([
-    value.type, value.symbol ?? null, value.qty ?? null, value.price ?? null,
-    value.fee, new Date(value.timestamp).toISOString(), value.note ?? ''
+    value.type, value.symbol ?? null, qty, price,
+    value.fee, new Date(value.timestamp).toISOString()
   ])
 }
 
 /** Selects the existing named sample or a complete legacy sample, without changing existing portfolios. */
-async function ensureDemoUserAndPortfolio(seeds: TransactionSeed[]): Promise<number> {
+async function ensureDemoUserAndPortfolio(seeds: TransactionSeed[], locale: SampleLocale): Promise<number> {
   const existingUser = await userRepository.findByEmail(DEMO_EMAIL)
   const userId = existingUser?.id ?? (await userRepository.create(DEMO_EMAIL, 'USER'))
   const portfolios = await portfolioRepository.findByUserId(userId)
-  const named = portfolios.find((portfolio) => portfolio.name === DEMO_PORTFOLIO_NAME)
+  const named = portfolios.find(({ name }) => Object.values(SAMPLE_NAMES).some(({ portfolio }) => portfolio === name))
   if (named?.id && (await db.transactions.where('portfolioId').equals(named.id).count()) > 0) return named.id
 
   const seedKeys = seeds.map(transactionKey)
@@ -104,7 +116,7 @@ async function ensureDemoUserAndPortfolio(seeds: TransactionSeed[]): Promise<num
     if (seedKeys.length > 0 && seedKeys.every((key) => keys.has(key))) return portfolio.id!
   }
 
-  return named?.id ?? portfolioRepository.create({ userId, name: DEMO_PORTFOLIO_NAME, baseCurrency: 'USD' })
+  return named?.id ?? portfolioRepository.create({ userId, name: SAMPLE_NAMES[locale].portfolio, baseCurrency: 'USD' })
 }
 
 function writeSeedFlag() {
@@ -137,11 +149,11 @@ async function ensureCandles(): Promise<number> {
 }
 
 /** Reconciles actual IndexedDB rows. A localStorage marker is never evidence that rows still exist. */
-async function ensureDemoPortfolioData(): Promise<{ demoPortfolioId: number; transactionsLoaded: number }> {
+async function ensureDemoPortfolioData(locale: SampleLocale): Promise<{ demoPortfolioId: number; transactionsLoaded: number }> {
   // Bundle the existing fixtures so an already seeded demo can reopen without a network connection.
   const seeds = sampleTransactions.transactions as TransactionSeed[]
   const result = await db.transaction('rw', [db.users, db.portfolios, db.transactions, db.goals, db.plans], async () => {
-    const demoPortfolioId = await ensureDemoUserAndPortfolio(seeds)
+    const demoPortfolioId = await ensureDemoUserAndPortfolio(seeds, locale)
     const existingCount = await db.transactions.where('portfolioId').equals(demoPortfolioId).count()
     if (existingCount > 0) return { demoPortfolioId, transactionsLoaded: 0 }
 
@@ -153,10 +165,10 @@ async function ensureDemoPortfolioData(): Promise<{ demoPortfolioId: number; tra
       price: seed.price,
       fee: seed.fee,
       timestamp: new Date(seed.timestamp),
-      note: seed.note
+      note: locale === 'en' ? seed.noteEn : seed.note
     }))
     await db.transactions.bulkAdd(transactions)
-    await seedGoalsAndPlans(demoPortfolioId)
+    await seedGoalsAndPlans(demoPortfolioId, locale)
     return { demoPortfolioId, transactionsLoaded: transactions.length }
   })
   writeSeedFlag()
@@ -164,15 +176,15 @@ async function ensureDemoPortfolioData(): Promise<{ demoPortfolioId: number; tra
 }
 
 /** Safe initial-load/CTA contract: returns the persisted sample portfolio to select, never clears visitor data. */
-export async function ensureDemoPortfolio(): Promise<DemoSeedResult> {
+export async function ensureDemoPortfolio(locale: SampleLocale = 'ko'): Promise<DemoSeedResult> {
   const candlesLoaded = await ensureCandles()
-  return { candlesLoaded, ...(await ensureDemoPortfolioData()) }
+  return { candlesLoaded, ...(await ensureDemoPortfolioData(locale)) }
 }
 
 /** Loads missing samples; repeated calls and concurrent tabs do not duplicate fixtures. */
-export async function loadAllSeedData(): Promise<DemoSeedResult> {
+export async function loadAllSeedData(locale: SampleLocale = 'ko'): Promise<DemoSeedResult> {
   try {
-    return await ensureDemoPortfolio()
+    return await ensureDemoPortfolio(locale)
   } catch (error) {
     logger.error('Failed to load seed data', error)
     throw error
@@ -186,9 +198,9 @@ let seedPromise: Promise<void> | null = null
  * 이전 버전은 schema.populate()가 만든 데모 사용자 때문에 DB를 "비어있지 않음"으로 판단해
  * 캔들과 샘플 거래를 한 번도 로드하지 못했다. 이제 각 데이터셋을 개별적으로 확인한다.
  */
-export function initializeSeedData(): Promise<void> {
+export function initializeSeedData(locale: SampleLocale): Promise<void> {
   if (!seedPromise) {
-    seedPromise = loadAllSeedData().then((result) => {
+    seedPromise = loadAllSeedData(locale).then((result) => {
       logger.info(
         `Seed check complete: ${result.candlesLoaded} candles, ${result.transactionsLoaded} transactions added`
       )
@@ -212,14 +224,14 @@ export async function whenSeedReady(): Promise<void> {
 /**
  * 목표와 투자 계획 샘플 데이터 생성
  */
-async function seedGoalsAndPlans(portfolioId: number) {
+async function seedGoalsAndPlans(portfolioId: number, locale: SampleLocale) {
   const existingGoals = await goalRepository.findByPortfolioId(portfolioId)
   const existingPlans = await planRepository.findByPortfolioId(portfolioId)
 
   if (existingGoals.length === 0) {
     await goalRepository.create({
       portfolioId,
-      name: 'Retirement 2045',
+      name: SAMPLE_NAMES[locale].retirement,
       targetAmount: 250000,
       targetDate: new Date('2045-12-31'),
       currentAmount: 45000
@@ -227,7 +239,7 @@ async function seedGoalsAndPlans(portfolioId: number) {
 
     await goalRepository.create({
       portfolioId,
-      name: 'Children College Fund',
+      name: SAMPLE_NAMES[locale].college,
       targetAmount: 120000,
       targetDate: new Date('2036-08-01'),
       currentAmount: 15000

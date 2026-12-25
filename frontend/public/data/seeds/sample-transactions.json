@@ -2,9 +2,12 @@
   "transactions": [
     {
       "type": "DEPOSIT",
+      "qty": 20000,
+      "price": 1,
       "fee": 0,
       "timestamp": "2024-01-02T09:00:00.000Z",
-      "note": "Initial deposit"
+      "note": "첫 입금",
+      "noteEn": "First deposit"
     },
     {
       "type": "BUY",
@@ -13,7 +16,8 @@
       "price": 185.64,
       "fee": 2.5,
       "timestamp": "2024-01-02T14:30:00.000Z",
-      "note": "첫 AAPL 매수"
+      "note": "첫 AAPL 매수",
+      "noteEn": "First AAPL buy"
     },
     {
       "type": "BUY",
@@ -22,13 +26,17 @@
       "price": 476.24,
       "fee": 1.5,
       "timestamp": "2024-01-02T15:00:00.000Z",
-      "note": "SPY ETF 매수"
+      "note": "SPY ETF 매수",
+      "noteEn": "SPY ETF buy"
     },
     {
       "type": "DEPOSIT",
+      "qty": 15000,
+      "price": 1,
       "fee": 0,
       "timestamp": "2024-02-01T09:00:00.000Z",
-      "note": "추가 입금"
+      "note": "추가 입금",
+      "noteEn": "Second deposit"
     },
     {
       "type": "BUY",
@@ -37,7 +45,8 @@
       "price": 194.50,
       "fee": 1.5,
       "timestamp": "2024-02-01T14:30:00.000Z",
-      "note": "AAPL 추가 매수"
+      "note": "AAPL 추가 매수",
+      "noteEn": "More AAPL"
     },
     {
       "type": "BUY",
@@ -46,7 +55,8 @@
       "price": 483.44,
       "fee": 1.0,
       "timestamp": "2024-02-02T10:00:00.000Z",
-      "note": "SPY 추가 매수"
+      "note": "SPY 추가 매수",
+      "noteEn": "More SPY"
     },
     {
       "type": "SELL",
@@ -55,7 +65,8 @@
       "price": 201.20,
       "fee": 1.5,
       "timestamp": "2024-03-04T11:30:00.000Z",
-      "note": "AAPL 부분 매도"
+      "note": "AAPL 부분 매도",
+      "noteEn": "Sold part of AAPL"
     },
     {
       "type": "BUY",
@@ -64,7 +75,8 @@
       "price": 206.28,
       "fee": 2.0,
       "timestamp": "2024-03-14T14:00:00.000Z",
-      "note": "AAPL 재매수"
+      "note": "AAPL 재매수",
+      "noteEn": "Bought AAPL again"
     },
     {
       "type": "SELL",
@@ -73,13 +85,17 @@
       "price": 507.77,
       "fee": 1.0,
       "timestamp": "2024-03-21T13:00:00.000Z",
-      "note": "SPY 부분 매도"
+      "note": "SPY 부분 매도",
+      "noteEn": "Sold part of SPY"
     },
     {
       "type": "WITHDRAW",
+      "qty": 2000,
+      "price": 1,
       "fee": 0,
       "timestamp": "2024-03-25T16:00:00.000Z",
-      "note": "출금"
+      "note": "출금",
+      "noteEn": "Cash withdrawal"
     }
   ]
 }

@@ -4,7 +4,7 @@
  * 새로고침·공유·투자 계획 화면의 링크가 같은 실행을 다시 만들 수 있게 한다.
  */
 
-import { MAX_BACKTEST_AMOUNT, type DcaInterval } from './backtest'
+import { MAX_BACKTEST_AMOUNT, purchaseDates, type DcaInterval } from './backtest'
 
 /** 비교에 필요한 최소 거래일 수 */
 export const MIN_SESSIONS = 10
@@ -16,6 +16,20 @@ export interface BacktestScenario {
   capital: number
   startDate: string
   endDate: string
+}
+
+/** 시작 자금과 기간은 비워 둘 수 있다: 시세 전체 기간과 그 기간의 모든 회차 금액으로 채운다 */
+export type ScenarioInput = Pick<BacktestScenario, 'symbol' | 'interval' | 'dcaAmount'> & Partial<BacktestScenario>
+
+export const EXAMPLE_SCENARIOS = [
+  { key: 'preset1', symbol: 'SPY', interval: 'MONTHLY', dcaAmount: 100 },
+  { key: 'preset2', symbol: 'AAPL', interval: 'WEEKLY', dcaAmount: 50 },
+  { key: 'preset3', symbol: 'QQQ', interval: 'MONTHLY', dcaAmount: 150 }
+] as const satisfies ReadonlyArray<ScenarioInput & { key: string }>
+
+/** 기간 안의 모든 회차를 살 수 있는 시작 자금. 거래일이 없으면 한 회차 금액이다. */
+export function capitalForEveryPurchase(sessions: string[], interval: DcaInterval, dcaAmount: number): number {
+  return Math.min(MAX_BACKTEST_AMOUNT, dcaAmount * Math.max(1, purchaseDates(sessions, interval).length))
 }
 
 export type ScenarioField = 'dates' | 'capital' | 'dcaAmount'

@@ -155,6 +155,26 @@ class ApiIntegrationTest {
         assertShape("plan", plan);
         assertShape("plans", value(call(HttpMethod.GET, "/v1/portfolios/" + id + "/plans", token, null, 200)));
 
+        Map<String, Object> revisedGoal = object(call(HttpMethod.PUT, "/v1/goals/" + goal.get("id"), token,
+                Map.of("name", "Emergency fund", "targetAmount", 12000,
+                        "targetDate", "2031-01-01T00:00:00Z", "currentAmount", 900), 200));
+        assertShape("goal", revisedGoal);
+        Map<String, Object> storedGoal = array(call(HttpMethod.GET, "/v1/portfolios/" + id + "/goals", token, null, 200)).getFirst();
+        assertThat(storedGoal.get("id")).isEqualTo(goal.get("id"));
+        assertThat(storedGoal.get("targetDate")).isEqualTo("2031-01-01T00:00:00Z");
+        assertThat(number(storedGoal, "targetAmount").doubleValue()).isEqualTo(12000);
+        assertThat(number(storedGoal, "currentAmount").doubleValue()).isEqualTo(900);
+        Map<String, Object> pausedPlan = object(call(HttpMethod.PUT, "/v1/plans/" + plan.get("id"), token,
+                Map.of("symbol", "SPY", "amountPerInterval", 100, "interval", "MONTHLY",
+                        "startDate", "2024-01-01T00:00:00Z", "isActive", false), 200));
+        assertThat(pausedPlan.get("isActive")).isEqualTo(false);
+        assertThat(pausedPlan).doesNotContainKey("endDate");
+        Map<String, Object> storedPlan = array(call(HttpMethod.GET, "/v1/portfolios/" + id + "/plans", token, null, 200)).getFirst();
+        assertThat(storedPlan.get("isActive")).isEqualTo(false);
+        assertThat(storedPlan).doesNotContainKey("endDate");
+        call(HttpMethod.PUT, "/v1/goals/999999", token, Map.of("name", "x", "targetAmount", 1,
+                "targetDate", "2031-01-01T00:00:00Z", "currentAmount", 0), 404);
+
         assertShape("delete", value(call(HttpMethod.DELETE, "/v1/goals/" + goal.get("id"), token, null, 200)));
         assertShape("delete", value(call(HttpMethod.DELETE, "/v1/plans/" + plan.get("id"), token, null, 200)));
         assertThat(array(call(HttpMethod.GET, "/v1/portfolios/" + id + "/goals", token, null, 200))).isEmpty();
@@ -481,6 +501,10 @@ class ApiIntegrationTest {
         }
         call(HttpMethod.PATCH, "/v1/portfolios/" + id, foreignToken, Map.of("name", "Stolen"), 404);
         call(HttpMethod.DELETE, "/v1/portfolios/" + id, foreignToken, null, 404);
+        call(HttpMethod.PUT, "/v1/goals/" + goal.get("id"), foreignToken,
+                Map.of("name", "Stolen", "targetAmount", 1, "targetDate", NEXT, "currentAmount", 0), 404);
+        call(HttpMethod.PUT, "/v1/plans/" + plan.get("id"), foreignToken,
+                Map.of("symbol", "SPY", "amountPerInterval", 1, "interval", "WEEKLY", "startDate", START, "isActive", true), 404);
         call(HttpMethod.POST, transactionPath(id), foreignToken, trade(id, "BUY", 1, NEXT), 404);
         call(HttpMethod.POST, "/v1/portfolios/" + id + "/goals", foreignToken,
                 Map.of("portfolioId", id, "name", "Private", "targetAmount", 100, "targetDate", NEXT), 404);

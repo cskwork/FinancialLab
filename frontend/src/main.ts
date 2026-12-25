@@ -100,7 +100,7 @@ async function bootstrap() {
   // 데이터베이스 초기화 및 seed 데이터 로드: 라우터 첫 내비게이션과 대시보드 조회보다 먼저 끝나야 한다
   showStartupLoading()
   try {
-    await initializeSeedData()
+    await initializeSeedData(configStore.locale)
   } catch (error) {
     logger.error('Failed to initialize seed data', error)
     showStartupError()

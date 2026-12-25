@@ -38,9 +38,11 @@ FINLAB_CONTRACT_ACTUAL_DIR="$(pwd)/../backend/target/contract-actual" \
 | GET `/v1/metrics/portfolio/{id}` | `metrics.json` |
 | GET `/v1/portfolios/{id}/goals` | `goals.json` |
 | POST `/v1/portfolios/{id}/goals` | `goal.json` |
+| PUT `/v1/goals/{id}` | `goal.json` |
 | DELETE `/v1/goals/{id}` | `delete.json` |
 | GET `/v1/portfolios/{id}/plans` | `plans.json` |
 | POST `/v1/portfolios/{id}/plans` | `plan.json` |
+| PUT `/v1/plans/{id}` | `plan.json` |
 | DELETE `/v1/plans/{id}` | `delete.json` |
 | GET `/v1/market-data` | `market-data.json` |
 
@@ -56,6 +58,12 @@ The approved login request now requires `{ "email": "...", "password": "..." }`.
 to 72 UTF-8 bytes on both sides. Only the mock client's `demo@finlab.app` account accepts the legacy email-only example used by the bundled API Playground.
 It invents no password; supplied passwords and other mock accounts are validated. Live login validates the
 required password before sending a request.
+
+Goals and plans are replaced as a whole with `PUT`: every editable field is required, and leaving `endDate` out makes a plan
+open-ended. The owning portfolio never changes.
+
+A DEPOSIT or WITHDRAW records its amount as `qty` × `price` with a price of 1 (for example `"qty": 20000, "price": 1`).
+Both stay optional: a row without them is valid and has no recorded amount. FIFO calculations ignore these rows.
 
 Successful creates return 201. Deletes return 200 with a JSON body, since the existing live client always calls
 `response.json()` on success. Optional response properties are omitted rather than serialized as `null`.

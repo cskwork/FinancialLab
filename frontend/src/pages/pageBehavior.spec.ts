@@ -112,6 +112,42 @@ describe('goal and plan forms', () => {
     expect(current.checkValidity()).toBe(true)
   })
 
+  it('adds savings, edits a goal and pauses a plan by sending the whole record back', async () => {
+    const store = useGoalPlanStore()
+    const goal = { id: 4, portfolioId: 1, name: 'Home', targetAmount: 1000, currentAmount: 0.1, targetDate: '2045-12-31T00:00:00Z' }
+    const plan = { id: 7, portfolioId: 1, symbol: 'SPY', amountPerInterval: 300, interval: 'WEEKLY' as const, startDate: '2024-02-01T00:00:00Z', isActive: true }
+    store.goals = [goal]
+    store.plans = [plan]
+    const updateGoal = vi.spyOn(apiClient, 'updateGoal').mockImplementation(async (id, body) => ({ success: true, data: { id, portfolioId: 1, ...body } }))
+    const updatePlan = vi.spyOn(apiClient, 'updatePlan').mockImplementation(async (id, body) => ({ success: true, data: { id, portfolioId: 1, ...body } }))
+    const host = await mount(GoalsPlansPage, '/goals-plans')
+    const button = (label: string) => [...host.querySelectorAll('button')].find((el) => el.textContent?.trim() === label)!
+    expect(host.textContent).toContain('due Dec 31, 2045')
+
+    button('Add savings').click()
+    await settle()
+    input(host, 'goal-savings-4', '0.2')
+    host.querySelector('.savings')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle()
+    expect(updateGoal).toHaveBeenLastCalledWith(4, { name: 'Home', targetAmount: 1000, targetDate: '2045-12-31T00:00:00.000Z', currentAmount: 0.3 }, 'session')
+
+    host.querySelector<HTMLButtonElement>('#goal-edit-4')!.click()
+    await settle()
+    expect(host.querySelector<HTMLInputElement>('#goal-date')!.value).toBe('2045-12-31')
+    input(host, 'goal-name', 'House')
+    const form = host.querySelector('#goal-form')!
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle()
+    expect(updateGoal).toHaveBeenCalledTimes(2)
+    expect(host.querySelector('h3')!.textContent).toBe('House')
+
+    button('Pause').click()
+    await settle()
+    expect(updatePlan.mock.calls[0]![1]).toMatchObject({ isActive: false, startDate: plan.startDate })
+    expect(button('Resume')).toBeDefined()
+  })
+
   it('does not replace the session-expiry login destination with dashboard after portfolio loading', async () => {
     usePortfolioStore().currentPortfolio = null
     vi.spyOn(usePortfolioStore(), 'fetchPortfolios').mockImplementation(async () => {
@@ -140,6 +176,75 @@ describe('transaction amounts and submissions', () => {
     input(host, 'type', 'SELL')
     await nextTick()
     expect(host.querySelector('#transaction-total')!.textContent).toContain('$197.00')
+  })
+
+  it('records a deposit by its amount, without the trade fields typed before', async () => {
+    const create = vi.spyOn(apiClient, 'createTransaction').mockResolvedValue({
+      success: false, error: { code: 'VALIDATION_ERROR', message: 'Try again' }
+    })
+    const host = await mount(TransactionsPage, '/transactions')
+    await openTransactionForm(host)
+    input(host, 'type', 'DEPOSIT')
+    await nextTick()
+    expect(host.querySelector('#symbol')).toBeNull()
+    input(host, 'amount', '500')
+    await submit(host)
+    expect(create.mock.calls[0]![0]).toMatchObject({ type: 'DEPOSIT', symbol: undefined, qty: 500, price: 1, fee: 3 })
+  })
+
+  it('asks again in the row before deleting and returns the focus when kept', async () => {
+    useTransactionStore().transactions = [
+      { id: 5, portfolioId: 1, type: 'DEPOSIT', qty: 500, price: 1, fee: 0, timestamp: '2026-10-27T00:00:00Z' }
+    ]
+    const remove = vi.spyOn(apiClient, 'deleteTransaction').mockResolvedValue({ success: true })
+    const host = await mount(TransactionsPage, '/transactions')
+    expect(host.querySelector('.strip .answer')!.textContent).toBe('$500.00')
+    host.querySelector<HTMLButtonElement>('#tx-delete-5')!.click()
+    await settle()
+    const [confirm, keep] = [...host.querySelectorAll<HTMLButtonElement>('.confirm-strip button')]
+    expect(document.activeElement).toBe(keep)
+    keep!.click()
+    await settle()
+    expect(remove).not.toHaveBeenCalled()
+    expect(document.activeElement?.id).toBe('tx-delete-5')
+    host.querySelector<HTMLButtonElement>('#tx-delete-5')!.click()
+    await settle()
+    host.querySelector<HTMLButtonElement>('.confirm-strip button')!.click()
+    await settle()
+    expect(confirm).toBeDefined()
+    expect(remove).toHaveBeenCalledOnce()
+    expect(host.querySelector('tbody tr')).toBeNull()
+  })
+
+  it('moves the focus to the row that took the place of a deleted one, then to the heading', async () => {
+    useTransactionStore().transactions = [5, 6, 7].map((id) => (
+      { id, portfolioId: 1, type: 'DEPOSIT', qty: 500, price: 1, fee: 0, timestamp: `2026-10-2${id}T00:00:00Z` }
+    ))
+    vi.spyOn(apiClient, 'deleteTransaction').mockResolvedValue({ success: true })
+    const host = await mount(TransactionsPage, '/transactions')
+    const remove = async (id: number) => {
+      host.querySelector<HTMLButtonElement>(`#tx-delete-${id}`)!.click()
+      await settle()
+      host.querySelector<HTMLButtonElement>('.confirm-strip button')!.click()
+      await settle()
+      return document.activeElement?.id
+    }
+    // 최신순: 7, 6, 5
+    expect(await remove(6)).toBe('tx-delete-5')
+    expect(await remove(5)).toBe('tx-delete-7')
+    expect(await remove(7)).toBe('ledger-heading')
+  })
+
+  it('copies a row into a new entry', async () => {
+    useTransactionStore().transactions = [
+      { id: 5, portfolioId: 1, type: 'BUY', symbol: 'SPY', qty: 3, price: 480, fee: 1, timestamp: '2024-01-03T15:00:00Z', note: 'dip' }
+    ]
+    const host = await mount(TransactionsPage, '/transactions')
+    host.querySelector<HTMLButtonElement>('.tx-actions button')!.click()
+    await settle()
+    expect(host.querySelector<HTMLInputElement>('#symbol')!.value).toBe('SPY')
+    expect(host.querySelector<HTMLInputElement>('#note')!.value).toBe('dip')
+    expect(host.querySelector('#transaction-total')!.textContent).toBe('$1,441.00')
   })
 
   it('reuses the live submit key after failure and rotates it for edited or successful new submissions', async () => {

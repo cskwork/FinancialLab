@@ -72,6 +72,17 @@
           </execution>
         </executions>
       </plugin>
+      <!-- Not part of the build. Run ./mvnw javadoc:javadoc, then frontend/scripts/build-reports.mjs to publish it. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-javadoc-plugin</artifactId><version>3.11.2</version>
+        <configuration>
+          <overview>src/main/javadoc/overview.html</overview>
+          <doctitle>FinLab backend API</doctitle>
+          <windowtitle>FinLab backend</windowtitle>
+          <doclint>none</doclint><notimestamp>true</notimestamp>
+          <use>false</use><noindex>true</noindex><nohelp>true</nohelp><notree>true</notree><nodeprecatedlist>true</nodeprecatedlist>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>

@@ -20,6 +20,9 @@ import GoalsPlansPage from './GoalsPlansPage.vue'
 import BacktestLabPage from './BacktestLabPage.vue'
 import ApiPlaygroundPage from './ApiPlaygroundPage.vue'
 import DocsPage from './DocsPage.vue'
+import CoverageReportPage from './CoverageReportPage.vue'
+import MethodsPage from './MethodsPage.vue'
+import NotFoundPage from './NotFoundPage.vue'
 
 type Locale = 'ko' | 'en'
 
@@ -114,8 +117,11 @@ const routes: Array<[string, Component, string, string]> = [
   ['transactions', TransactionsPage, 'Please login to view transactions', '거래 내역을 보려면 로그인하세요'],
   ['goals-plans', GoalsPlansPage, 'Log in to manage goals and plans.', '로그인 후 목표와 계획을 관리할 수 있습니다.'],
   ['backtest', BacktestLabPage, 'Run Backtest', '백테스트 실행'],
-  ['api-playground', ApiPlaygroundPage, 'Select an endpoint to view details and execute it.', '엔드포인트를 선택하면'],
-  ['docs', DocsPage, 'Documentation Hub', '문서 허브']
+  ['api-playground', ApiPlaygroundPage, 'Choose an operation to see its fields and send it.', '작업을 고르면 필드를 확인하고'],
+  ['docs', DocsPage, 'Documentation Hub', '문서 허브'],
+  ['docs-methods', MethodsPage, 'the oldest shares first', '가장 먼저 산 주식부터'],
+  ['docs-coverage', CoverageReportPage, 'Least covered first.', '커버리지가 낮은 순서입니다.'],
+  ['not-found', NotFoundPage, 'FinLab has no page at', '주소에는 페이지가 없습니다']
 ]
 
 describe('route copy in both languages', () => {
@@ -337,6 +343,8 @@ describe('route copy in both languages', () => {
     }
 
     const goalsEnHost = await render(GoalsPlansPage, 'en', loginDemoWithSampleNamedRecords)
+    // 목표와 계획은 따로 불러오므로 바쁜 기기에서는 계획이 늦게 나온다
+    await vi.waitFor(() => expect(visibleCopy(goalsEnHost)).toContain('Weekly'))
     const goalsEn = visibleCopy(goalsEnHost)
     expect([...goalsEnHost.querySelectorAll('h3')].map((el) => el.textContent)).toEqual(
       expect.arrayContaining(STORED_GOAL_NAMES)
@@ -346,6 +354,7 @@ describe('route copy in both languages', () => {
     mounted?.unmount()
 
     const goalsKoHost = await render(GoalsPlansPage, 'ko', loginDemo)
+    await vi.waitFor(() => expect(visibleCopy(goalsKoHost)).toContain('매주'))
     const goalsKo = visibleCopy(goalsKoHost)
     expect([...goalsKoHost.querySelectorAll('h3')].map((el) => el.textContent)).toEqual(
       expect.arrayContaining(STORED_GOAL_NAMES)
@@ -375,18 +384,18 @@ describe('route copy in both languages', () => {
   })
 
   it('names every bundled API operation in the current language and falls back to the spec summary', async () => {
-    const unknown = { summary: 'Delete everything', operationId: 'purgeAll' }
+    const unknown = { summary: 'Delete everything', operationId: 'purgeAll', tags: ['Plans'] }
     const spec = { ...openapi, paths: { ...openapi.paths, '/admin/purge': { delete: unknown } } }
     const bundled = Object.values(openapi.paths).flatMap((methods) =>
       Object.values(methods as Record<string, { summary: string; operationId: string }>)
     )
-    expect(bundled).toHaveLength(11)
+    expect(bundled).toHaveLength(20)
 
     const host = await render(ApiPlaygroundPage, 'ko', async () => {
       vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(spec))))
     })
     const buttons = [...host.querySelectorAll<HTMLButtonElement>('button.endpoint')]
-    expect(buttons).toHaveLength(12)
+    expect(buttons).toHaveLength(21)
     const heading = () => host.querySelector('.details-header h2')?.textContent
 
     for (const [index, operation] of bundled.entries()) {
@@ -400,9 +409,9 @@ describe('route copy in both languages', () => {
     // 언어를 바꾸면 선택된 작업 이름도 바로 바뀐다
     i18n.global.locale.value = 'en'
     await nextTick()
-    expect(heading()).toBe(en.playground.summaries.createPlan)
+    expect(heading()).toBe(en.playground.summaries.deletePlan)
 
-    buttons[11]!.click()
+    buttons[20]!.click()
     await nextTick()
     expect(heading()).toBe(unknown.summary)
     i18n.global.locale.value = 'ko'

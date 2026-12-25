@@ -4,7 +4,11 @@
     <NavBar v-if="shouldShowNav" />
     <main id="main" class="app-main" tabindex="-1">
       <ErrorBoundary>
-        <RouterView />
+        <section v-if="pageUnavailable" class="page startup-screen" role="alert">
+          <p>{{ t('errors.pageLoad') }}</p>
+          <button type="button" class="btn btn--primary" @click="reload">{{ t('startup.retry') }}</button>
+        </section>
+        <RouterView v-else />
       </ErrorBoundary>
     </main>
     <footer v-if="shouldShowNav" class="app-foot">
@@ -23,8 +27,12 @@ import NavBar from './components/common/NavBar.vue'
 import ErrorBoundary from './components/layout/ErrorBoundary.vue'
 import ToastContainer from './components/layout/ToastContainer.vue'
 
+import { pageUnavailable } from './app/router'
+
 const route = useRoute()
 const { t } = useI18n()
+
+const reload = () => window.location.reload()
 
 // Landing 페이지와 Login 페이지에서는 NavBar 숨김
 const shouldShowNav = computed(() => {

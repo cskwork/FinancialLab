@@ -4,6 +4,9 @@ import { fileURLToPath, URL } from 'node:url'
 import crypto, { webcrypto } from 'node:crypto'
 import type { BinaryToTextEncoding } from 'node:crypto'
 import { Buffer } from 'node:buffer'
+import { copyFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Plugin } from 'vite'
 
 const globalWithCrypto = globalThis as typeof globalThis & { crypto?: typeof webcrypto }
 
@@ -46,9 +49,18 @@ if (typeof crypto.hash !== 'function') {
   })
 }
 
+/** 배포 서버는 vercel.json에 없는 주소에 404.html을 돌려준다. 앱을 그대로 담아 앱의 안내 화면이 뜨게 한다. */
+const notFoundPage: Plugin = {
+  name: 'finlab-not-found-page',
+  apply: 'build',
+  writeBundle({ dir }) {
+    if (dir) copyFileSync(join(dir, 'index.html'), join(dir, '404.html'))
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), notFoundPage],
   define: {
     // vue-i18n이 메시지를 new Function으로 컴파일하지 않고 AST로 해석하게 한다: CSP에서 'unsafe-eval'을 뺄 수 있다
     __INTLIFY_JIT_COMPILATION__: true

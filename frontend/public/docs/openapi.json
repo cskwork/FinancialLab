@@ -1,21 +1,50 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "FinLab Mock API",
-    "version": "1.0.0",
-    "description": "Client-side mock API contract for the FinLab portfolio simulator."
+    "title": "FinLab API",
+    "version": "1.1.0",
+    "description": "HTTP contract shared by the Spring Boot backend and the in-browser mock API. The public demo answers every operation from IndexedDB in your browser. Successful creates return 201, deletes return {\"success\": true}, and errors use RFC 9457 application/problem+json."
   },
   "servers": [
     {
-      "url": "https://finlab-api.fly.dev",
-      "description": "Live Spring Boot API (optional)"
+      "url": "http://localhost:8080",
+      "description": "Spring Boot backend started locally (see backend/README.md). No public server is hosted."
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Portfolios"
+    },
+    {
+      "name": "Transactions"
+    },
+    {
+      "name": "Analysis"
+    },
+    {
+      "name": "Goals"
+    },
+    {
+      "name": "Plans"
     }
   ],
   "paths": {
     "/v1/auth/login": {
       "post": {
+        "tags": [
+          "Auth"
+        ],
         "summary": "Login with email",
         "operationId": "login",
+        "description": "Returns the session token that every other operation needs.",
         "requestBody": {
           "required": true,
           "content": {
@@ -36,25 +65,54 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoginResponse"
+                },
+                "example": {
+                  "userId": 1,
+                  "email": "demo@finlab.app",
+                  "role": "USER",
+                  "token": "example-access-token"
                 }
               }
             }
           },
           "400": {
-            "description": "Validation error"
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
-        }
+        },
+        "security": []
       }
     },
     "/v1/portfolios": {
       "get": {
+        "tags": [
+          "Portfolios"
+        ],
         "summary": "List portfolios for the current user",
         "operationId": "listPortfolios",
+        "description": "Oldest first.",
         "parameters": [
           {
             "name": "userId",
             "in": "query",
-            "required": false,
+            "required": true,
+            "description": "The signed-in user. The backend answers 404 for anyone else.",
             "schema": {
               "type": "integer"
             }
@@ -70,6 +128,36 @@
                   "items": {
                     "$ref": "#/components/schemas/Portfolio"
                   }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "userId": 1,
+                    "name": "My portfolio",
+                    "baseCurrency": "USD",
+                    "createdAt": "2024-01-02T14:30:00Z",
+                    "updatedAt": "2024-01-02T14:30:00Z"
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -77,8 +165,12 @@
         }
       },
       "post": {
+        "tags": [
+          "Portfolios"
+        ],
         "summary": "Create portfolio",
         "operationId": "createPortfolio",
+        "description": "Starts an empty portfolio.",
         "requestBody": {
           "required": true,
           "content": {
@@ -87,6 +179,7 @@
                 "$ref": "#/components/schemas/CreatePortfolioRequest"
               },
               "example": {
+                "userId": 1,
                 "name": "My Portfolio",
                 "baseCurrency": "USD"
               }
@@ -100,6 +193,238 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Portfolio"
+                },
+                "example": {
+                  "id": 1,
+                  "userId": 1,
+                  "name": "My portfolio",
+                  "baseCurrency": "USD",
+                  "createdAt": "2024-01-02T14:30:00Z",
+                  "updatedAt": "2024-01-02T14:30:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portfolios/{id}": {
+      "get": {
+        "tags": [
+          "Portfolios"
+        ],
+        "summary": "Read one portfolio",
+        "operationId": "getPortfolio",
+        "description": "Name, currency and timestamps of a portfolio you own.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Portfolio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Portfolio"
+                },
+                "example": {
+                  "id": 1,
+                  "userId": 1,
+                  "name": "My portfolio",
+                  "baseCurrency": "USD",
+                  "createdAt": "2024-01-02T14:30:00Z",
+                  "updatedAt": "2024-01-02T14:30:00Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Portfolios"
+        ],
+        "summary": "Rename a portfolio or change its currency",
+        "operationId": "updatePortfolio",
+        "description": "Changes only the fields you send.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePortfolioRequest"
+              },
+              "example": {
+                "name": "Long-term savings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated portfolio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Portfolio"
+                },
+                "example": {
+                  "id": 1,
+                  "userId": 1,
+                  "name": "My portfolio",
+                  "baseCurrency": "USD",
+                  "createdAt": "2024-01-02T14:30:00Z",
+                  "updatedAt": "2024-01-02T14:30:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Portfolios"
+        ],
+        "summary": "Delete a portfolio",
+        "operationId": "deletePortfolio",
+        "description": "Also deletes its transactions, goals and plans. This cannot be undone.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Portfolio deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                },
+                "example": {
+                  "success": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -109,8 +434,12 @@
     },
     "/v1/portfolios/{id}/transactions": {
       "get": {
+        "tags": [
+          "Transactions"
+        ],
         "summary": "List portfolio transactions",
         "operationId": "listTransactions",
+        "description": "Optional filters narrow the list. The backend returns the newest 1000 matches and counts all of them in X-Total-Count.",
         "parameters": [
           {
             "name": "id",
@@ -118,6 +447,50 @@
             "required": true,
             "schema": {
               "type": "integer"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "Only this kind of entry.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BUY",
+                "SELL",
+                "DEPOSIT",
+                "WITHDRAW"
+              ]
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "description": "Only this symbol.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": false,
+            "description": "At or after this time.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": false,
+            "description": "At or before this time.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         ],
@@ -131,6 +504,45 @@
                   "items": {
                     "$ref": "#/components/schemas/Transaction"
                   }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "portfolioId": 1,
+                    "type": "BUY",
+                    "fee": 2.5,
+                    "timestamp": "2024-01-02T14:30:00Z"
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -138,8 +550,12 @@
         }
       },
       "post": {
+        "tags": [
+          "Transactions"
+        ],
         "summary": "Create transaction",
         "operationId": "createTransaction",
+        "description": "Checks the whole FIFO ledger first, so a SELL larger than the shares held is refused. Send an Idempotency-Key header to make a retry safe.",
         "parameters": [
           {
             "name": "id",
@@ -156,6 +572,16 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateTransactionRequest"
+              },
+              "example": {
+                "portfolioId": 1,
+                "type": "BUY",
+                "symbol": "AAPL",
+                "qty": 5,
+                "price": 210.5,
+                "fee": 1,
+                "timestamp": "2024-03-26T14:30:00Z",
+                "note": "Playground example"
               }
             }
           }
@@ -167,6 +593,112 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Transaction"
+                },
+                "example": {
+                  "id": 1,
+                  "portfolioId": 1,
+                  "type": "BUY",
+                  "symbol": "AAPL",
+                  "qty": 10,
+                  "price": 185.64,
+                  "fee": 2.5,
+                  "timestamp": "2024-01-02T14:30:00Z",
+                  "note": "Example BUY"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/transactions/{id}": {
+      "delete": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Delete a transaction",
+        "operationId": "deleteTransaction",
+        "description": "Refused when a later SELL depends on the shares this row bought.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transaction deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                },
+                "example": {
+                  "success": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -176,8 +708,12 @@
     },
     "/v1/portfolios/{id}/holdings": {
       "get": {
+        "tags": [
+          "Analysis"
+        ],
         "summary": "List computed holdings",
         "operationId": "getHoldings",
+        "description": "Shares, FIFO average cost and unrealized profit, worked out from the ledger on every call.",
         "parameters": [
           {
             "name": "id",
@@ -198,6 +734,38 @@
                   "items": {
                     "$ref": "#/components/schemas/Holding"
                   }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "portfolioId": 1,
+                    "symbol": "AAPL",
+                    "shares": 90,
+                    "avgCost": 195.03944444444446,
+                    "marketValue": 19176.3,
+                    "unrealizedPnL": 1622.75,
+                    "lastUpdated": "2024-01-02T14:30:00Z"
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -207,8 +775,12 @@
     },
     "/v1/metrics/portfolio/{id}": {
       "get": {
+        "tags": [
+          "Analysis"
+        ],
         "summary": "Portfolio risk metrics",
         "operationId": "getPortfolioMetrics",
+        "description": "Volatility, Sharpe ratio and maximum drawdown of the current holdings over the sample prices. cash is always 0.",
         "parameters": [
           {
             "name": "id",
@@ -226,6 +798,128 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MetricSnapshot"
+                },
+                "example": {
+                  "id": 0,
+                  "portfolioId": 1,
+                  "asOf": "2024-01-02T14:30:00Z",
+                  "totalValue": 31930.3,
+                  "cash": 0,
+                  "pnlDaily": 0,
+                  "pnlYTD": 0,
+                  "volatility": 3.97,
+                  "sharpe": 5.4106641762,
+                  "maxDrawdown": 2.1
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/market-data": {
+      "get": {
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Read sample daily prices",
+        "operationId": "getMarketData",
+        "description": "Open, high, low, close and volume for AAPL, MSFT, NVDA, QQQ or SPY, 2024-01-02 to 2024-04-01.",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "description": "AAPL, MSFT, NVDA, QQQ or SPY.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "SPY"
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": false,
+            "description": "First day, inclusive.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2024-03-25"
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": false,
+            "description": "Last day, inclusive.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2024-04-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daily candles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Candle"
+                  }
+                },
+                "example": [
+                  {
+                    "symbol": "AAPL",
+                    "date": "2024-01-02",
+                    "open": 184.35,
+                    "high": 186.4,
+                    "low": 183.92,
+                    "close": 185.64,
+                    "volume": 52742000
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -235,8 +929,12 @@
     },
     "/v1/portfolios/{id}/goals": {
       "get": {
+        "tags": [
+          "Goals"
+        ],
         "summary": "List financial goals",
         "operationId": "listGoals",
+        "description": "In the order they were created.",
         "parameters": [
           {
             "name": "id",
@@ -257,6 +955,36 @@
                   "items": {
                     "$ref": "#/components/schemas/Goal"
                   }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "portfolioId": 1,
+                    "name": "Emergency fund",
+                    "targetAmount": 10000,
+                    "targetDate": "2030-01-01T00:00:00Z",
+                    "currentAmount": 250
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -264,8 +992,12 @@
         }
       },
       "post": {
+        "tags": [
+          "Goals"
+        ],
         "summary": "Create financial goal",
         "operationId": "createGoal",
+        "description": "A target amount, a date and how much is saved already.",
         "parameters": [
           {
             "name": "id",
@@ -282,6 +1014,13 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateGoalRequest"
+              },
+              "example": {
+                "portfolioId": 1,
+                "name": "Emergency fund",
+                "targetAmount": 10000,
+                "targetDate": "2030-01-01T00:00:00Z",
+                "currentAmount": 250
               }
             }
           }
@@ -293,6 +1032,183 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Goal"
+                },
+                "example": {
+                  "id": 1,
+                  "portfolioId": 1,
+                  "name": "Emergency fund",
+                  "targetAmount": 10000,
+                  "targetDate": "2030-01-01T00:00:00Z",
+                  "currentAmount": 250
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/goals/{id}": {
+      "put": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Update a financial goal",
+        "operationId": "updateGoal",
+        "description": "Replaces the whole record. Use it to record new savings.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGoalRequest"
+              },
+              "example": {
+                "name": "Emergency fund",
+                "targetAmount": 10000,
+                "targetDate": "2030-01-01T00:00:00Z",
+                "currentAmount": 900
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated goal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Goal"
+                },
+                "example": {
+                  "id": 1,
+                  "portfolioId": 1,
+                  "name": "Emergency fund",
+                  "targetAmount": 10000,
+                  "targetDate": "2030-01-01T00:00:00Z",
+                  "currentAmount": 250
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Delete a financial goal",
+        "operationId": "deleteGoal",
+        "description": "This cannot be undone.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Goal deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                },
+                "example": {
+                  "success": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -302,8 +1218,12 @@
     },
     "/v1/portfolios/{id}/plans": {
       "get": {
+        "tags": [
+          "Plans"
+        ],
         "summary": "List recurring investment plans",
         "operationId": "listPlans",
+        "description": "In the order they were created.",
         "parameters": [
           {
             "name": "id",
@@ -324,6 +1244,38 @@
                   "items": {
                     "$ref": "#/components/schemas/Plan"
                   }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "portfolioId": 1,
+                    "symbol": "SPY",
+                    "amountPerInterval": 100,
+                    "interval": "MONTHLY",
+                    "startDate": "2024-01-02T14:30:00Z",
+                    "endDate": "2030-01-01T00:00:00Z",
+                    "isActive": true
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -331,8 +1283,12 @@
         }
       },
       "post": {
+        "tags": [
+          "Plans"
+        ],
         "summary": "Create recurring plan",
         "operationId": "createPlan",
+        "description": "A note of what you intend to buy. Nothing is ordered.",
         "parameters": [
           {
             "name": "id",
@@ -349,6 +1305,14 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreatePlanRequest"
+              },
+              "example": {
+                "portfolioId": 1,
+                "symbol": "SPY",
+                "amountPerInterval": 100,
+                "interval": "MONTHLY",
+                "startDate": "2027-01-04T00:00:00Z",
+                "isActive": true
               }
             }
           }
@@ -360,6 +1324,188 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Plan"
+                },
+                "example": {
+                  "id": 1,
+                  "portfolioId": 1,
+                  "symbol": "SPY",
+                  "amountPerInterval": 100,
+                  "interval": "MONTHLY",
+                  "startDate": "2024-01-02T14:30:00Z",
+                  "endDate": "2030-01-01T00:00:00Z",
+                  "isActive": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/plans/{id}": {
+      "put": {
+        "tags": [
+          "Plans"
+        ],
+        "summary": "Update or pause a recurring plan",
+        "operationId": "updatePlan",
+        "description": "Replaces the whole record. Set isActive to false to pause.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlanRequest"
+              },
+              "example": {
+                "symbol": "SPY",
+                "amountPerInterval": 100,
+                "interval": "MONTHLY",
+                "startDate": "2027-01-04T00:00:00Z",
+                "isActive": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                },
+                "example": {
+                  "id": 1,
+                  "portfolioId": 1,
+                  "symbol": "SPY",
+                  "amountPerInterval": 100,
+                  "interval": "MONTHLY",
+                  "startDate": "2024-01-02T14:30:00Z",
+                  "endDate": "2030-01-01T00:00:00Z",
+                  "isActive": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error. details.fieldErrors names each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Plans"
+        ],
+        "summary": "Delete a recurring plan",
+        "operationId": "deletePlan",
+        "description": "This cannot be undone.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                },
+                "example": {
+                  "success": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The record does not exist or belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -376,9 +1522,16 @@
           "email": {
             "type": "string",
             "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 72,
+            "description": "Required by the Spring Boot backend. The in-browser mock lets demo@finlab.app sign in without it."
           }
         },
-        "required": ["email"]
+        "required": [
+          "email"
+        ]
       },
       "LoginResponse": {
         "type": "object",
@@ -392,13 +1545,21 @@
           },
           "role": {
             "type": "string",
-            "enum": ["USER", "ADMIN"]
+            "enum": [
+              "USER",
+              "ADMIN"
+            ]
           },
           "token": {
             "type": "string"
           }
         },
-        "required": ["userId", "email", "role", "token"]
+        "required": [
+          "userId",
+          "email",
+          "role",
+          "token"
+        ]
       },
       "Portfolio": {
         "type": "object",
@@ -424,20 +1585,36 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "userId", "name", "baseCurrency", "createdAt", "updatedAt"]
+        "required": [
+          "id",
+          "userId",
+          "name",
+          "baseCurrency",
+          "createdAt",
+          "updatedAt"
+        ]
       },
       "CreatePortfolioRequest": {
         "type": "object",
         "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "Must be the signed-in user."
+          },
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 100
           },
           "baseCurrency": {
             "type": "string",
-            "pattern": "^[A-Z]{3}$"
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 code. Defaults to USD."
           }
         },
-        "required": ["name", "baseCurrency"]
+        "required": [
+          "userId",
+          "name"
+        ]
       },
       "Transaction": {
         "type": "object",
@@ -450,19 +1627,21 @@
           },
           "type": {
             "type": "string",
-            "enum": ["BUY", "SELL", "DEPOSIT", "WITHDRAW"]
+            "enum": [
+              "BUY",
+              "SELL",
+              "DEPOSIT",
+              "WITHDRAW"
+            ]
           },
           "symbol": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "qty": {
-            "type": "number",
-            "nullable": true
+            "type": "number"
           },
           "price": {
-            "type": "number",
-            "nullable": true
+            "type": "number"
           },
           "fee": {
             "type": "number"
@@ -472,33 +1651,52 @@
             "format": "date-time"
           },
           "note": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           }
         },
-        "required": ["id", "portfolioId", "type", "fee", "timestamp"]
+        "required": [
+          "id",
+          "portfolioId",
+          "type",
+          "fee",
+          "timestamp"
+        ]
       },
       "CreateTransactionRequest": {
         "type": "object",
         "properties": {
+          "portfolioId": {
+            "type": "integer",
+            "description": "Must match the id in the path."
+          },
           "type": {
             "type": "string",
-            "enum": ["BUY", "SELL", "DEPOSIT", "WITHDRAW"]
+            "enum": [
+              "BUY",
+              "SELL",
+              "DEPOSIT",
+              "WITHDRAW"
+            ]
           },
           "symbol": {
             "type": "string",
-            "nullable": true
+            "maxLength": 32,
+            "description": "Required for BUY and SELL."
           },
           "qty": {
             "type": "number",
-            "nullable": true
+            "exclusiveMinimum": 0,
+            "description": "Shares for BUY and SELL. The amount for DEPOSIT and WITHDRAW."
           },
           "price": {
             "type": "number",
-            "nullable": true
+            "exclusiveMinimum": 0,
+            "description": "Price per share. 1 for DEPOSIT and WITHDRAW."
           },
           "fee": {
-            "type": "number"
+            "type": "number",
+            "minimum": 0,
+            "description": "Defaults to 0."
           },
           "timestamp": {
             "type": "string",
@@ -506,10 +1704,14 @@
           },
           "note": {
             "type": "string",
-            "nullable": true
+            "maxLength": 500
           }
         },
-        "required": ["type", "timestamp"]
+        "required": [
+          "portfolioId",
+          "type",
+          "timestamp"
+        ]
       },
       "Holding": {
         "type": "object",
@@ -540,7 +1742,16 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "portfolioId", "symbol", "shares", "avgCost", "marketValue", "unrealizedPnL", "lastUpdated"]
+        "required": [
+          "id",
+          "portfolioId",
+          "symbol",
+          "shares",
+          "avgCost",
+          "marketValue",
+          "unrealizedPnL",
+          "lastUpdated"
+        ]
       },
       "MetricSnapshot": {
         "type": "object",
@@ -577,7 +1788,18 @@
             "type": "number"
           }
         },
-        "required": ["id", "portfolioId", "asOf", "totalValue", "cash", "pnlDaily", "pnlYTD", "volatility", "sharpe", "maxDrawdown"]
+        "required": [
+          "id",
+          "portfolioId",
+          "asOf",
+          "totalValue",
+          "cash",
+          "pnlDaily",
+          "pnlYTD",
+          "volatility",
+          "sharpe",
+          "maxDrawdown"
+        ]
       },
       "Goal": {
         "type": "object",
@@ -602,26 +1824,46 @@
             "type": "number"
           }
         },
-        "required": ["id", "portfolioId", "name", "targetAmount", "targetDate", "currentAmount"]
+        "required": [
+          "id",
+          "portfolioId",
+          "name",
+          "targetAmount",
+          "targetDate",
+          "currentAmount"
+        ]
       },
       "CreateGoalRequest": {
         "type": "object",
         "properties": {
+          "portfolioId": {
+            "type": "integer",
+            "description": "Must match the id in the path."
+          },
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 100
           },
           "targetAmount": {
-            "type": "number"
+            "type": "number",
+            "exclusiveMinimum": 0
           },
           "targetDate": {
             "type": "string",
             "format": "date-time"
           },
           "currentAmount": {
-            "type": "number"
+            "type": "number",
+            "minimum": 0,
+            "description": "Defaults to 0."
           }
         },
-        "required": ["name", "targetAmount", "targetDate"]
+        "required": [
+          "portfolioId",
+          "name",
+          "targetAmount",
+          "targetDate"
+        ]
       },
       "Plan": {
         "type": "object",
@@ -640,7 +1882,54 @@
           },
           "interval": {
             "type": "string",
-            "enum": ["WEEKLY", "MONTHLY"]
+            "enum": [
+              "WEEKLY",
+              "MONTHLY"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "portfolioId",
+          "symbol",
+          "amountPerInterval",
+          "interval",
+          "startDate",
+          "isActive"
+        ]
+      },
+      "CreatePlanRequest": {
+        "type": "object",
+        "properties": {
+          "portfolioId": {
+            "type": "integer",
+            "description": "Must match the id in the path."
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "amountPerInterval": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "WEEKLY",
+              "MONTHLY"
+            ]
           },
           "startDate": {
             "type": "string",
@@ -649,41 +1938,196 @@
           "endDate": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "description": "On or after startDate. Leave it out for an open-ended plan."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Defaults to true."
+          }
+        },
+        "required": [
+          "portfolioId",
+          "symbol",
+          "amountPerInterval",
+          "interval",
+          "startDate"
+        ]
+      },
+      "UpdatePortfolioRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "baseCurrency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "description": "Only the fields sent are changed."
+      },
+      "UpdateGoalRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "targetAmount": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "targetDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currentAmount": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "name",
+          "targetAmount",
+          "targetDate",
+          "currentAmount"
+        ],
+        "description": "Replaces the whole record, so send every field."
+      },
+      "UpdatePlanRequest": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "amountPerInterval": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "WEEKLY",
+              "MONTHLY"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "On or after startDate. Leave it out for an open-ended plan."
           },
           "isActive": {
             "type": "boolean"
           }
         },
-        "required": ["id", "portfolioId", "symbol", "amountPerInterval", "interval", "startDate", "isActive"]
+        "required": [
+          "symbol",
+          "amountPerInterval",
+          "interval",
+          "startDate",
+          "isActive"
+        ],
+        "description": "Replaces the whole record, so send every field. Leaving endDate out makes the plan open-ended."
       },
-      "CreatePlanRequest": {
+      "Candle": {
         "type": "object",
         "properties": {
           "symbol": {
             "type": "string"
           },
-          "amountPerInterval": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "open": {
             "type": "number"
           },
-          "interval": {
-            "type": "string",
-            "enum": ["WEEKLY", "MONTHLY"]
+          "high": {
+            "type": "number"
           },
-          "startDate": {
-            "type": "string",
-            "format": "date-time"
+          "low": {
+            "type": "number"
           },
-          "endDate": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+          "close": {
+            "type": "number"
           },
-          "isActive": {
-            "type": "boolean"
+          "volume": {
+            "type": "integer"
           }
         },
-        "required": ["symbol", "amountPerInterval", "interval", "startDate"]
+        "required": [
+          "symbol",
+          "date",
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ]
+      },
+      "Deleted": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "success"
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details with a stable code.",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "code",
+          "message"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   }

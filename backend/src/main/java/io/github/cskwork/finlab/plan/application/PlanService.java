@@ -34,11 +34,21 @@ public class PlanService {
                 command.startDate(), command.endDate(), command.isActive() == null || command.isActive()));
     }
     @Transactional
+    public Plan update(long id, long userId, RevisePlan command) {
+        Plan plan = plans.findById(id).orElseThrow(ApiException::notFound);
+        portfolios.lockOwned(plan.getPortfolioId(), userId);
+        plan.revise(command.symbol(), command.amountPerInterval(), command.interval(),
+                command.startDate(), command.endDate(), command.isActive());
+        return plan;
+    }
+    @Transactional
     public void delete(long id, long userId) {
         Plan plan = plans.findById(id).orElseThrow(ApiException::notFound);
         portfolios.lockOwned(plan.getPortfolioId(), userId);
         plans.delete(plan);
     }
+    public record RevisePlan(String symbol, BigDecimal amountPerInterval, PlanInterval interval,
+                             Instant startDate, Instant endDate, boolean isActive) {}
     public record CreatePlan(long portfolioId, String symbol, BigDecimal amountPerInterval, PlanInterval interval,
                              Instant startDate, Instant endDate, Boolean isActive) {}
 }

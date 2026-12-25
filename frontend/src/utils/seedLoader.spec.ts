@@ -140,4 +140,26 @@ describe('seedLoader', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('writes the first sample in the display language and keeps it when the language changes', async () => {
+    const first = await loadAllSeedData('en')
+    expect((await portfolioRepository.findById(first.demoPortfolioId))?.name).toBe('FinLab sample portfolio (2024)')
+    const stored = JSON.stringify([await db.transactions.toArray(), await db.goals.toArray()])
+    expect(stored).toContain('First AAPL buy')
+    expect(stored).not.toMatch(/[가-힣]/)
+
+    expect((await loadAllSeedData('ko')).demoPortfolioId).toBe(first.demoPortfolioId)
+    expect(await db.portfolios.count()).toBe(1)
+  })
+
+  it('recognises a renamed sample from the version that stored cash rows without an amount', async () => {
+    const first = await loadAllSeedData()
+    await portfolioRepository.update(first.demoPortfolioId, { name: 'My Portfolio' })
+    await db.transactions.where('type').anyOf('DEPOSIT', 'WITHDRAW').modify((row) => {
+      delete row.qty
+      delete row.price
+    })
+
+    expect(await loadAllSeedData()).toEqual({ demoPortfolioId: first.demoPortfolioId, candlesLoaded: 0, transactionsLoaded: 0 })
+    expect(await db.portfolios.count()).toBe(1)
+  })
 })

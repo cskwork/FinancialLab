@@ -1,0 +1,1047 @@
+{
+ "backend": {
+  "command": "./mvnw verify",
+  "ranOn": "2026-12-25",
+  "total": 231,
+  "failed": 0,
+  "skipped": 0,
+  "suites": [
+   {
+    "name": "architecture.LayeringTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "feature services use other features through application interfaces",
+     "domain does not depend on outer feature layers",
+     "controllers do not bypass application services",
+     "persistence does not depend on application or web",
+     "application does not depend on web",
+     "mutable aggregates use optimistic versioning",
+     "feature packages have no dependency cycles",
+     "common does not depend on features"
+    ]
+   },
+   {
+    "name": "auth.application.AuthCapacityTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "interrupted wait returns 503 and preserves interrupt without leaking a permit",
+     "uses capacity released during the wait instead of returning 503",
+     "repository failure also releases hashing permit and repository owns read only boundary",
+     "waits for configured timeout before rejecting excess work and releases permit after failure"
+    ]
+   },
+   {
+    "name": "auth.application.AuthServiceTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "wrong password and malformed hash do not issue tokens",
+     "issues short lived rs 256 token with identity and audience",
+     "unknown account still checks dummy password and returns generic 401",
+     "unknown account cannot authenticate even if dummy hash matches"
+    ]
+   },
+   {
+    "name": "auth.application.LoginAttemptLimiterTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "bounds memory and reclaims inactive keys without evicting active buckets",
+     "limits normalized email across different ip addresses",
+     "concurrent attempts cannot spend the same token twice",
+     "handles missing address and sub millisecond refill without an unbounded bypass",
+     "limits ip across different emails independently of the email buckets",
+     "backward clock does not refill tokens",
+     "refills one token at its configured rate and never exceeds capacity"
+    ]
+   },
+   {
+    "name": "auth.config.JwtPropertiesTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "provides safe local defaults and accepts overrides",
+     "rejects empty identity and unbounded lifetimes"
+    ]
+   },
+   {
+    "name": "auth.domain.UserTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "keeps password hash in domain and has no generated id before persistence"
+    ]
+   },
+   {
+    "name": "auth.security.SecurityConfigurationTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "rejects mismatched and undersized configured keys",
+     "configured pem keys remain usable outside local profile",
+     "production requires keys and partial key configuration always fails closed",
+     "cors exposes transaction count without allowing wildcard origins",
+     "validates signature issuer audience expiry and required expiration",
+     "requires pkcs 8 pem private key and rejects malformed pem"
+    ]
+   },
+   {
+    "name": "auth.web.AuthControllerTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "authenticated unknown resource is 404 and unexpected errors are sanitized",
+     "missing password is field validation problem without leaking credentials",
+     "uses the socket address and ignores spoofed forwarded address",
+     "bearer api rejects missing invalid and insufficient authority tokens",
+     "wrong credentials return generic 401",
+     "relaxes inline styles only for swagger pages",
+     "accepts email and password and does not return credentials",
+     "accepts passwords at the ascii and utf 8 byte boundary",
+     "rejects passwords beyond the ascii and utf 8 byte boundary",
+     "invalid email and malformed json are 400",
+     "rate limit and busy responses include retry after",
+     "allows configured cors and rejects untrusted origin"
+    ]
+   },
+   {
+    "name": "common.error.ApiExceptionHandlerTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "framework error response keeps its status and safe extension fields",
+     "persistence conflicts are 409 and throttling includes retry after",
+     "integrity conflicts have their own code and log cause at warn"
+    ]
+   },
+   {
+    "name": "common.web.CurrentUserIdResolverTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "missing or malformed identity is an authentication problem",
+     "resolves only annotated numeric parameters from validated bearer identity"
+    ]
+   },
+   {
+    "name": "common.web.RequestIdFilterTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "echoes safe id only during request",
+     "replaces missing or unsafe id and clears on failure"
+    ]
+   },
+   {
+    "name": "config.FinLabPropertiesTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "defaults are valid and operational limits are bounded"
+    ]
+   },
+   {
+    "name": "goal.application.GoalServiceTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "owned goal can be deleted",
+     "creates goal with default progress",
+     "unowned goal cannot be deleted",
+     "creation checks the owner before persisting",
+     "unowned or missing goal is not updated",
+     "missing goal returns not found",
+     "does not list another users goals",
+     "verifies ownership before listing",
+     "retains provided progress",
+     "update replaces every editable field of an owned goal",
+     "rejects conflicting path and body ids"
+    ]
+   },
+   {
+    "name": "goal.domain.GoalTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "retains the goal values without floating point conversion"
+    ]
+   },
+   {
+    "name": "goal.web.GoalControllerTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "delete uses the resolved current user id and returns json",
+     "matching ids map the resolved user and input to the service",
+     "mismatched body and path are 400 before calling the service",
+     "list uses the resolved current user id",
+     "update maps every field and requires the current amount"
+    ]
+   },
+   {
+    "name": "holding.application.HoldingServiceTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "missing market data falls back to average cost without profit",
+     "empty portfolio has no holdings",
+     "fully sold position is absent",
+     "values fee inclusive lots at latest close",
+     "foreign portfolio is rejected before market data is read"
+    ]
+   },
+   {
+    "name": "holding.web.HoldingResponseTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "rounds only the http representation and preserves internal precision"
+    ]
+   },
+   {
+    "name": "integration.ApiIntegrationTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "password verification runs after the real database transaction has ended",
+     "migrations and login use real password hash and sample market data",
+     "repository purges expired idempotency records and keeps live keys",
+     "query filters are inclusive and optional fields are omitted rather than null",
+     "validation problems request id cors and operational endpoints are reviewable",
+     "production migration locations do not create public demo credentials",
+     "empty portfolio produces empty collections and finite zero metrics",
+     "portfolio lock timeout returns conflict and body mismatch is rejected before waiting",
+     "database rejects case variants of an existing email",
+     "concurrent conflicting sells serialize on the portfolio row",
+     "idempotency replays exactly and rejects changed body without another write",
+     "simultaneous idempotent requests return one stored response and one transaction",
+     "security separates unauthorized forbidden and hidden foreign resources",
+     "portfolio goal and plan crud matches shared fixtures",
+     "ledger rejects oversell backdated sell and deleting supporting buy without partial writes",
+     "full seed ledger agrees with frontend holdings and risk metrics",
+     "transaction decimals use fixed scale plain json and read back without shape drift",
+     "deleting buy and creating dependent sell cannot both commit"
+    ]
+   },
+   {
+    "name": "marketdata.application.MarketDataServiceTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "rejects reversed date bounds before querying",
+     "loads all histories with one query and keeps date order",
+     "empty holdings do not query market data",
+     "defaults to the full supported date range",
+     "passes inclusive date bounds to the repository"
+    ]
+   },
+   {
+    "name": "metrics.application.MetricsServiceTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "merges union of dates and skips zero previous close",
+     "zero market value returns zero snapshot",
+     "no price history keeps valuation and zero risk metrics",
+     "foreign portfolio cannot expose metrics",
+     "matches percent returns population variance and frontend pnl formula",
+     "empty portfolio returns zero snapshot",
+     "matches bundled demo sharpe exactly as the frontend spec"
+    ]
+   },
+   {
+    "name": "metrics.domain.MetricsCalculatorTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "bundled prices and latest value weights match frontend sharpe",
+     "two percent annual risk free rate uses percent return units",
+     "empty series is rejected",
+     "null returns are rejected explicitly",
+     "single negative return has drawdown from initial equity",
+     "drawdown compounds and resets peak after recovery",
+     "total loss produces one hundred percent drawdown",
+     "non finite inputs cannot reach json responses[1]",
+     "non finite inputs cannot reach json responses[2]",
+     "non finite inputs cannot reach json responses[3]",
+     "annual decimal risk free rate is converted to daily percent",
+     "constant series has zero volatility and sharpe",
+     "standard deviation uses the population denominator"
+    ]
+   },
+   {
+    "name": "metrics.web.MetricSnapshotResponseTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "rounds monetary fields at the http boundary without changing ratios"
+    ]
+   },
+   {
+    "name": "plan.application.PlanServiceTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "unowned or missing plan is not updated",
+     "deletes only an owned plan",
+     "update replaces fields and can reopen an ended plan",
+     "preserves explicit inactive",
+     "missing plan uses not found",
+     "preserves explicit active",
+     "refuses conflicting portfolio ids",
+     "verifies ownership before listing plans",
+     "checks ownership before saving",
+     "unowned portfolio cannot be listed",
+     "unowned plan cannot be deleted",
+     "defaults to active and preserves input"
+    ]
+   },
+   {
+    "name": "plan.domain.PlanTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "retains dates frequency and decimal amount"
+    ]
+   },
+   {
+    "name": "plan.web.PlanControllerTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "update maps every field and keeps the date rule",
+     "accepts absent equal or later end date[1]",
+     "accepts absent equal or later end date[2]",
+     "accepts absent equal or later end date[3]",
+     "end before start is a field validation error without service calls",
+     "delete uses the resolved current user id and returns json",
+     "mismatched body and path are 400 before calling the service",
+     "list uses the resolved current user id",
+     "absent start date remains an independent required field"
+    ]
+   },
+   {
+    "name": "portfolio.application.PortfolioServiceTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "existing owned portfolio can be read",
+     "locks the owned row for ledger serialization",
+     "creates with the authenticated owner and default currency",
+     "updates only an owned managed aggregate",
+     "preserves explicit currency",
+     "deletion cannot affect an unowned row",
+     "another user cannot enumerate portfolios",
+     "deletion locks before deleting the aggregate",
+     "rejects updating missing portfolio",
+     "missing and unowned portfolio use the same failure",
+     "cannot lock another users portfolio",
+     "lists only the requested owner",
+     "rejects creating on behalf of another user"
+    ]
+   },
+   {
+    "name": "portfolio.domain.PortfolioTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "initializes owner currency and supplied utc timestamps",
+     "patch keeps omitted fields and uses the supplied update time"
+    ]
+   },
+   {
+    "name": "transaction.application.IdempotencyPurgeTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "scheduled run deletes expired records using the injected clock",
+     "database failure is not reported as successful cleanup"
+    ]
+   },
+   {
+    "name": "transaction.application.TransactionServiceTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "start date is delegated to the database filter",
+     "list without filters returns the bounded repository result in order",
+     "malformed key fails without reading or writing ledger[1]",
+     "malformed key fails without reading or writing ledger[2]",
+     "malformed key fails without reading or writing ledger[3]",
+     "malformed key fails without reading or writing ledger[4]",
+     "malformed key fails without reading or writing ledger[5]",
+     "command preserves numeric scale and defaults only the absent fee",
+     "rejects negative ttl at the validated configuration boundary",
+     "foreign ledger is not read",
+     "same key with another body returns 422 without writing ledger",
+     "deleting a sell keeps valid remaining buys",
+     "deletion of a buy required by a later sell is rejected",
+     "all filters are delegated in one bounded query",
+     "foreign transaction list never reads repository",
+     "rejects zero ttl at the validated configuration boundary",
+     "creates without idempotency and locks before ledger read and save",
+     "ownership is verified before checking an idempotency key",
+     "same key and equivalent numeric body replay original response",
+     "oversell fails whole ledger replay without saving",
+     "key at maximum length is accepted",
+     "symbol is delegated without changing its case",
+     "backdated sell is rejected even when current holding would cover it",
+     "key longer than 128 characters is rejected",
+     "foreign transaction cannot be deleted or read as a ledger",
+     "end date is delegated to the database filter",
+     "first keyed request stores response and configured expiry",
+     "custom configured ttl controls the stored expiry",
+     "expired key is bulk removed before new response is saved",
+     "configured list limit controls page size and stable order",
+     "missing transaction deletion returns 404 without locking",
+     "transaction type is delegated to the database filter",
+     "allows deleting from an already broken legacy ledger for repair",
+     "ledger verifies ownership and projects immutable entries",
+     "deposit allows absent quantity and price"
+    ]
+   },
+   {
+    "name": "transaction.domain.FifoLedgerTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "cash transfers do not create security positions[1]",
+     "cash transfers do not create security positions[2]",
+     "averages the remaining lots including their fees",
+     "result collections are immutable",
+     "empty ledger has no positions or sales",
+     "sorting does not mutate caller and resolves backdated trades",
+     "partial sale across lots uses fifo and both kinds of fee",
+     "bundled seed matches the frontend hand computed results",
+     "deleting buy required by later sell makes the ledger invalid",
+     "nonpositive quantities prices and negative fees are rejected",
+     "trades require all fields[1]",
+     "trades require all fields[2]",
+     "fractional sale can turn gain into loss after fees",
+     "missing position is rejected",
+     "full sale removes position and allows new lot",
+     "different symbols have independent lots",
+     "partial sale within lot retains proportional buy fee",
+     "buy fee is part of unit cost",
+     "oversell is rejected without affecting subsequent replay",
+     "equal timestamps preserve input order"
+    ]
+   },
+   {
+    "name": "transaction.domain.IdempotencyPolicyTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "expiration takes precedence at and after the ttl boundary[1]",
+     "expiration takes precedence at and after the ttl boundary[2]",
+     "expiration takes precedence at and after the ttl boundary[3]",
+     "expiration takes precedence at and after the ttl boundary[4]",
+     "expiration takes precedence at and after the ttl boundary[5]",
+     "expiration takes precedence at and after the ttl boundary[6]"
+    ]
+   },
+   {
+    "name": "transaction.domain.LedgerTransactionTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "transfers retain absent optional fields and zero fee scale",
+     "precision is never silently rounded at the persistence boundary",
+     "created row uses database scales before it can become an api response"
+    ]
+   },
+   {
+    "name": "transaction.persistence.TransactionFiltersTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "trade type is compared as its enum value",
+     "even unfiltered queries are restricted to their portfolio",
+     "upper timestamp boundary is inclusive",
+     "all requested filters become one conjunction",
+     "lower timestamp boundary is inclusive",
+     "symbols use exact equality without case conversion"
+    ]
+   },
+   {
+    "name": "transaction.persistence.TransactionListingIntegrationTest",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "newest thousand matching rows include the latest and report unbounded count",
+     "equal timestamps use newest creation id first and empty filters report zero",
+     "all filters are applied before limit and count and cors exposes count"
+    ]
+   }
+  ]
+ },
+ "frontend": {
+  "command": "npm test -- --run",
+  "ranOn": "2026-12-25",
+  "total": 320,
+  "failed": 0,
+  "skipped": 0,
+  "suites": [
+   {
+    "name": "src/app/router.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "the server opens the app at /",
+     "the server opens the app at /login",
+     "the server opens the app at /dashboard",
+     "the server opens the app at /transactions",
+     "the server opens the app at /goals-plans",
+     "the server opens the app at /backtest",
+     "the server opens the app at /api-playground",
+     "the server opens the app at /docs",
+     "the server opens the app at /docs/methods",
+     "the server opens the app at /docs/tests",
+     "the server opens the app at /docs/tests/index.html",
+     "the server opens the app at /docs/coverage",
+     "the server opens the app at /docs/coverage/index.html",
+     "leaves /nope to the not-found page",
+     "leaves /dashboard/nope to the not-found page",
+     "leaves /docs/nope to the not-found page",
+     "keeps the addresses the first docs page linked to"
+    ]
+   },
+   {
+    "name": "src/components/portfolio/PortfolioManager.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "creates one portfolio for a double submit, selects it and remembers the choice",
+     "refuses blank and already used names with a reason",
+     "renames without losing the selection",
+     "deletes only after a second confirmation, together with its transactions"
+    ]
+   },
+   {
+    "name": "src/components/transactions/TransactionLedger.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "states the fee beside the shares and price, and on cash entries",
+     "keeps the time of day, so trades on one day can be told apart"
+    ]
+   },
+   {
+    "name": "src/locales/locales.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "label a repository document \"(Korean)\" only when it is written in Korean",
+     "describes FIFO average cost as including buy fees in every locale",
+     "have the same keys in both directions",
+     "use the same interpolation placeholders for every key",
+     "have no empty messages",
+     "define every static message key the app references"
+    ]
+   },
+   {
+    "name": "src/pages/ApiPlaygroundPage.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "updatePlan changes nothing when the prefilled body is sent as it is",
+     "updateGoal changes nothing when the prefilled body is sent as it is",
+     "updatePortfolio changes nothing when the prefilled body is sent as it is",
+     "leaves endDate out for an open-ended plan, and finds plans of the other portfolios",
+     "fills the body from the record as it was just saved"
+    ]
+   },
+   {
+    "name": "src/pages/pageBehavior.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "accepts the default amounts and the four-decimal positive monetary boundary",
+     "adds savings, edits a goal and pauses a plan by sending the whole record back",
+     "does not replace the session-expiry login destination with dashboard after portfolio loading",
+     "shows gross BUY cost and net SELL proceeds in the form and ledger",
+     "records a deposit by its amount, without the trade fields typed before",
+     "asks again in the row before deleting and returns the focus when kept",
+     "moves the focus to the row that took the place of a deleted one, then to the heading",
+     "copies a row into a new entry",
+     "reuses the live submit key after failure and rotates it for edited or successful new submissions",
+     "stores symbols in capitals so they match the sample prices",
+     "sends symbols to a connected server as typed, because its ledger is case-sensitive",
+     "leaves mock submissions free of idempotency keys",
+     "explains dca=100&start=2025-03-20&end=2025-04-25",
+     "explains dca=abc"
+    ]
+   },
+   {
+    "name": "src/pages/routeCopy.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "landing renders English copy without Korean leftovers",
+     "login renders English copy without Korean leftovers",
+     "dashboard renders English copy without Korean leftovers",
+     "transactions renders English copy without Korean leftovers",
+     "goals-plans renders English copy without Korean leftovers",
+     "backtest renders English copy without Korean leftovers",
+     "api-playground renders English copy without Korean leftovers",
+     "docs renders English copy without Korean leftovers",
+     "docs-methods renders English copy without Korean leftovers",
+     "docs-coverage renders English copy without Korean leftovers",
+     "not-found renders English copy without Korean leftovers",
+     "landing renders Korean copy",
+     "login renders Korean copy",
+     "dashboard renders Korean copy",
+     "transactions renders Korean copy",
+     "goals-plans renders Korean copy",
+     "backtest renders Korean copy",
+     "api-playground renders Korean copy",
+     "docs renders Korean copy",
+     "docs-methods renders Korean copy",
+     "docs-coverage renders Korean copy",
+     "not-found renders Korean copy",
+     "requires a nonempty password in the login request schema",
+     "'accepts 72 ASCII bytes'",
+     "'rejects 73 ASCII bytes'",
+     "'accepts 24 Korean characters (72 UTF-…'",
+     "'rejects 25 Korean characters (75 UTF-…'",
+     "rejects passwords beyond the BCrypt byte limit before fetch without exposing their value",
+     "keeps one-click mock login and never stores a password",
+     "accepts a mock demo password without persisting it",
+     "runs the API Playground bundled login example in mock mode without inventing or storing a password",
+     "rejects passwordless live login without sending a request or using demo credentials",
+     "sends email and password in live mode and stores only the parsed session response",
+     "labels the live password field, reports errors accessibly, and clears input after submission",
+     "prefills mock credentials so the login form still opens the demo in one click",
+     "keeps the public demo credential prefilled after a failed mock login so retry is one click",
+     "offers the language selector on landing and login, where the nav is hidden",
+     "shows stored portfolio and goal names as written in both languages, even when they match sample names",
+     "names every bundled API operation in the current language and falls back to the spec summary",
+     "describes the bundled sample candles without inflating their size"
+    ]
+   },
+   {
+    "name": "src/services/api/apiClient.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "parses ProblemDetail code, message, and field details instead of showing JSON",
+     "surfaces and localizes the plan date field error rather than the generic validation message",
+     "keeps the generic problem message when field details have no readable reasons: {}",
+     "keeps the generic problem message when field details have no readable reasons: {\"fieldErrors\":[]}",
+     "keeps the generic problem message when field details have no readable reasons: {\"fieldErrors\":{\"endDate\":[null,{},\"\",\"  \"]}}",
+     "accepts a problem without optional details",
+     "localizes the backend 429 problem message",
+     "localizes the backend 503 problem message",
+     "localizes the backend 409 problem message",
+     "localizes the backend 409 problem message",
+     "localizes the backend 404 problem message",
+     "keeps a safe HTTP fallback for 'empty message'",
+     "keeps a safe HTTP fallback for 'blank message'",
+     "keeps a safe HTTP fallback for 'nonstring message'",
+     "keeps a safe HTTP fallback for 'blank code'",
+     "keeps a safe HTTP fallback for 'malformed JSON'",
+     "keeps a safe HTTP fallback for 'unexpected JSON'",
+     "keeps a safe HTTP fallback for 'HTML response'",
+     "clears Pinia and persisted session and navigates to login on a protected 401",
+     "preserves the page, query and fragment in the expired-session login redirect",
+     "expires the session even when a protected 401 has an invalid error body",
+     "keeps failed login on the form without expiring an existing session",
+     "does not expire the session for a forbidden response",
+     "coalesces simultaneous protected 401s and does not redirect again from login",
+     "accepts the legacy passwordless demo request only in mock mode",
+     "rejects a passwordless non-demo request in mock mode",
+     "validates an explicitly supplied demo password in mock mode",
+     "sends a UUID Idempotency-Key and reuses it for an unchanged failed transaction request",
+     "uses the explicit submit key for retries with reconstructed transaction bodies",
+     "uses a new key when the same transaction object is deliberately submitted after success",
+     "keeps mock transaction creation local without a fetch or idempotency UUID"
+    ]
+   },
+   {
+    "name": "src/services/api/contract.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "assigns a schema to every shared JSON fixture",
+     "login.json parses with the frontend contract",
+     "portfolio.json parses with the frontend contract",
+     "portfolios.json parses with the frontend contract",
+     "transaction.json parses with the frontend contract",
+     "transactions.json parses with the frontend contract",
+     "holdings.json parses with the frontend contract",
+     "goal.json parses with the frontend contract",
+     "goals.json parses with the frontend contract",
+     "plan.json parses with the frontend contract",
+     "plans.json parses with the frontend contract",
+     "metrics.json parses with the frontend contract",
+     "market-data.json parses with the frontend contract",
+     "delete.json parses with the frontend contract",
+     "error-validation.json parses with the frontend contract",
+     "error-unauthorized.json parses with the frontend contract",
+     "error-forbidden.json parses with the frontend contract",
+     "error-not-found.json parses with the frontend contract",
+     "error-idempotency.json parses with the frontend contract"
+    ]
+   },
+   {
+    "name": "src/services/api/mockClient.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "calculates holdings and metrics",
+     "uses the same percent-based Sharpe arithmetic in the mock API",
+     "returns fee-inclusive holdings and unrealized PnL through the API",
+     "keeps zero metrics when a holding has no return history",
+     "keeps holdings computable when a buy and its sale share the same minute",
+     "rejects a SELL that exceeds held shares so holdings stay computable",
+     "sells and values a holding stored earlier with a lowercase symbol",
+     "rejects deleting a BUY that a later SELL depends on and keeps the stored rows",
+     "allows deleting a BUY when another BUY still covers the later SELL",
+     "still lets users delete rows from a ledger that was already invalid before validation existed",
+     "creates and lists goals/plans"
+    ]
+   },
+   {
+    "name": "src/services/api/playground.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "lists every endpoint of contract/README.md and can run each one in the mock",
+     "answers every operation with its documented success status when the bundled example is sent",
+     "answers failures as status codes instead of throwing",
+     "filters transactions the way the query says",
+     "shows a live error response as it came, including a body that is not JSON"
+    ]
+   },
+   {
+    "name": "src/services/db/eraseBrowserData.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "removes every record and the session, and starts again from a clean database",
+     "keeps the display language and the backend settings"
+    ]
+   },
+   {
+    "name": "src/stores/configStore.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "restores a stored live mode in regular builds",
+     "keeps mock mode in the demo-only build even when live was stored",
+     "ignores switching to live in the demo-only build",
+     "defaults live connections to the documented local backend and preserves explicit overrides",
+     "defaults to English locale when no stored locale exists",
+     "restores stored Korean locale correctly"
+    ]
+   },
+   {
+    "name": "src/stores/toastStore.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "shows at most three messages and drops old notices before errors"
+    ]
+   },
+   {
+    "name": "src/utils/backtest.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "does not call a strategy better only because more money went into it",
+     "stops buying when the starting cash runs out and never spends more than it",
+     "reports a tie when the first purchase already spends everything",
+     "starts both curves at the starting cash and ends them at the ending values",
+     "compares the bundled SPY sample on the same $400",
+     "picks the first session of each month or ISO week"
+    ]
+   },
+   {
+    "name": "src/utils/backtestScenario.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "survives a round trip",
+     "accepts a plan link without cash or dates",
+     "ignores an unusable query {}",
+     "ignores an unusable query {\"symbol\":\"SPY\"}",
+     "ignores an unusable query {\"symbol\":\"SPY\",\"interval\":\"DAILY\",\"dca\":\"5\"}",
+     "ignores an unusable query {\"symbol\":\"SPY\",\"interval\":\"WEEKLY\",\"dca\":\"-5\"}",
+     "ignores an unusable query {\"symbol\":\"SPY\",\"interval\":\"WEEKLY\",\"dca\":\"1e400\"}",
+     "ignores an unusable query {\"symbol\":[\"SPY\",\"QQQ\"],\"interval\":\"WEEKLY\",\"dca\":\"5\"}",
+     "tells a broken link from a plain visit",
+     "drops malformed optional values",
+     "names every field that blocks a run",
+     "covers one purchase per month in the period",
+     "falls back to a single purchase when the period has no sessions, so the period is reported instead of the amount",
+     "never exceeds the largest amount the form accepts"
+    ]
+   },
+   {
+    "name": "src/utils/cashLedger.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "charges fees on the side that pays them and carries the balance forward",
+     "replays by time, not by the order rows were entered",
+     "leaves the balance unknown from a deposit without an amount instead of guessing",
+     "does not report a shortfall for a ledger that never recorded cash",
+     "names the first trade that spent more than the cash on hand",
+     "reads amounts written as a single number in an imported CSV",
+     "keeps the bundled sample ledger in funds from the first trade to the last"
+    ]
+   },
+   {
+    "name": "src/utils/csvExport.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "can be imported again without losing a value",
+     "keeps spreadsheet programs from running a note as a formula",
+     "returns the note \"'=typed\" exactly as typed",
+     "returns the note \"''-typed\" exactly as typed",
+     "returns the note \"'plain\" exactly as typed",
+     "returns the note \"-5%\" exactly as typed",
+     "returns the note \"\\tindented\" exactly as typed",
+     "names the file after the portfolio and stays safe for file systems"
+    ]
+   },
+   {
+    "name": "src/utils/csvImport.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "imports a newest-first CSV so the SELL lands after its older BUY",
+     "reports a truly invalid SELL as rejected instead of counting it as imported",
+     "keeps file order for rows with the same timestamp",
+     "returns malformed rows with row number and reason instead of dropping them",
+     "collects rows through the worker Papa config and imports a newest-first file",
+     "rejects a row with broken quoting as a parse error",
+     "reports parse and persistence rejections together and only calls a clean import complete"
+    ]
+   },
+   {
+    "name": "src/utils/dateInput.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "formats the local wall-clock time, not UTC",
+     "round-trips through the datetime-local parse used on submit",
+     "uses the local calendar day in early KST morning (UTC is still yesterday)",
+     "keeps the local day right before local midnight"
+    ]
+   },
+   {
+    "name": "src/utils/equityCurve.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "values each strategy at every close, in date order",
+     "ends at the same final values the worker reports",
+     "returns an empty curve without candles"
+    ]
+   },
+   {
+    "name": "src/utils/fifoCalculator.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "단일 매수 거래를 올바르게 처리해야 함",
+     "여러 매수 거래의 평균 단가를 올바르게 계산해야 함",
+     "여러 종목의 매수를 독립적으로 처리해야 함",
+     "전체 로트 매도를 올바르게 처리해야 함",
+     "일부 로트 매도를 올바르게 처리해야 함",
+     "FIFO 순서로 여러 로트를 매도해야 함",
+     "보유량보다 많은 수량 매도 시 에러를 발생시켜야 함",
+     "보유하지 않은 종목 매도 시 에러를 발생시켜야 함",
+     "가격 상승 시 양의 미실현 손익을 계산해야 함",
+     "가격 하락 시 음의 미실현 손익을 계산해야 함",
+     "여러 로트의 평균단가 기준으로 계산해야 함",
+     "여러 매수/매도가 섞인 거래를 올바르게 처리해야 함",
+     "DEPOSIT/WITHDRAW 거래는 holdings에 영향을 주지 않아야 함",
+     "allocates buy fees proportionally through partial sales across FIFO lots",
+     "subtracts sell fees even when they turn a gain into a loss",
+     "preserves fee-free arithmetic and resets sales when replaying a ledger",
+     "includes fees in the bundled demo holdings and realized sales",
+     "calculateHoldingsFromTransactions가 올바르게 동작해야 함"
+    ]
+   },
+   {
+    "name": "src/utils/goalPace.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "splits what is left over whole months, with no assumed growth",
+     "asks for everything when less than a month is left, including today",
+     "separates a reached goal from a missed one"
+    ]
+   },
+   {
+    "name": "src/utils/localizedMessages.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "has an English rendering for every fixed Korean error literal in stores and services",
+     "keeps the original Korean text in Korean mode",
+     "translates interpolated FIFO ledger errors, including the nested delete reason",
+     "translates fixed English worker and CSV reasons into Korean",
+     "passes unknown server text through untouched",
+     "localizes each field validation reason without discarding additional errors",
+     "always names the failed action and appends a localized reason when there is one",
+     "reaches the same completeness verdict as the contract summary",
+     "reports counts, the first invalid row and the first rejection in English",
+     "reports the same facts in Korean",
+     "keeps the dollar sign and sign marker while grouping digits per locale",
+     "renders dates in the selected language without shifting session days"
+    ]
+   },
+   {
+    "name": "src/utils/metrics.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "calculates percent-based metrics with a decimal annual risk-free rate",
+     "rejects missing returns and handles zero variance",
+     "matches the bundled demo portfolio Sharpe using latest market-value weights"
+    ]
+   },
+   {
+    "name": "src/utils/openApiSpec.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "resolves request schemas into named fields",
+     "fills the path, encodes values and leaves out blank filters",
+     "quotes curl arguments and never prints the token",
+     "ignores entries without an operation id"
+    ]
+   },
+   {
+    "name": "src/utils/planSchedule.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "reads the stored calendar day in every time zone",
+     "finds the next monthly buy from 2024-01-10",
+     "finds the next monthly buy from 2024-01-31",
+     "finds the next monthly buy from 2024-02-01",
+     "finds the next monthly buy from 2024-04-30",
+     "finds the next monthly buy from 2024-12-31",
+     "finds the next monthly buy from 2025-02-10",
+     "rolls over the year when this month has already been bought",
+     "steps weekly buys in whole weeks from the start date",
+     "has no next buy once a plan is paused or over",
+     "spreads 52 weekly buys over 12 months",
+     "compares only goals still saving with plans still buying"
+    ]
+   },
+   {
+    "name": "src/utils/portfolioPerformance.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "adds up to the dashboard figures for the bundled sample ledger",
+     "shows which lots a sale used, oldest first, with their fees",
+     "values a trade on a day without a price at the latest close before it",
+     "values symbols without any sample price at cost and says so",
+     "keeps realized profit after everything is sold",
+     "returns nothing to plot for deposits only",
+     "applies same-minute trades in the order they were recorded, whatever order they arrive in",
+     "detects a transaction list that does not add up to the holdings"
+    ]
+   },
+   {
+    "name": "src/utils/seedLoader.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "seeds the demo login account even when schema.populate already created it",
+     "repairs a stale done marker after IndexedDB data is missing",
+     "never overwrites transactions the user already entered",
+     "is idempotent across reloads",
+     "reuses a legacy sample portfolio without adding the same fixtures again",
+     "preserves existing goals and plans when repairing an empty named sample",
+     "serializes concurrent recovery without duplicating portfolios, candles or transactions",
+     "reopens stored samples without fetching transaction fixtures or candles again",
+     "writes the first sample in the display language and keeps it when the language changes",
+     "recognises a renamed sample from the version that stored cash rows without an amount"
+    ]
+   },
+   {
+    "name": "src/utils/transactionDraft.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "drops the symbol, quantity and price left over from a trade when the entry becomes a deposit",
+     "treats cleared number fields as missing, not as an empty string",
+     "totals a sale after its fee and a withdrawal with its fee",
+     "copies a stored row back into the form",
+     "rounds a copied cash amount to the cents the form accepts",
+     "rounds a copied trade to the decimals the quantity, price and fee fields accept",
+     "counts the shares held at the time of the sale, not today",
+     "offers the last close on or before the entry date"
+    ]
+   },
+   {
+    "name": "src/utils/transactionFilter.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "filters by type",
+     "searches symbol and note case-insensitively, combined with type",
+     "counts each type",
+     "round-trips through the URL query and rejects unknown types"
+    ]
+   },
+   {
+    "name": "src/utils/workedExamples.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "takes a sale from the oldest purchase first",
+     "reports nothing left after selling every share",
+     "refuses a ledger that cannot happen: { sellQty: 21 }",
+     "refuses a ledger that cannot happen: { firstQty: +0 }",
+     "refuses a ledger that cannot happen: { firstPrice: -1 }",
+     "refuses a ledger that cannot happen: { sellPrice: NaN }",
+     "refuses a cleared field, which a number input reports as an empty string",
+     "measures drawdown from the highest value so far",
+     "annualizes with 252 sessions and a 2% risk-free rate",
+     "gives both approaches the same money and buys once a month",
+     "needs at least two positive prices"
+    ]
+   },
+   {
+    "name": "src/workers/backtestWorker.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "buys the whole capital at the first close for lump-sum",
+     "buys on the first available date of each month for MONTHLY DCA",
+     "buys once per ISO calendar week for WEEKLY DCA",
+     "uses first trading days across a month boundary and the January 15 holiday gap",
+     "keeps an ISO week together across the year boundary",
+     "selects the earliest available price row even when input is unordered",
+     "buys four calendar months in the bundled SPY demo",
+     "reports which strategy ended higher",
+     "replies with an error message instead of throwing when there are no candles"
+    ]
+   },
+   {
+    "name": "src/workers/metricsWorker.spec.ts",
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+     "annualises daily volatility with sqrt(252)",
+     "computes an annualised Sharpe ratio from mean excess return over std dev",
+     "converts the annual decimal risk-free rate to daily percent",
+     "returns a Sharpe ratio of 0 when returns have no variance",
+     "measures max drawdown from the compounded peak",
+     "replies with an error when there are no returns"
+    ]
+   }
+  ]
+ }
+}

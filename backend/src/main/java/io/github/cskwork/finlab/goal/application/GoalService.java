@@ -33,10 +33,18 @@ public class GoalService {
                 command.currentAmount() == null ? BigDecimal.ZERO : command.currentAmount()));
     }
     @Transactional
+    public Goal update(long id, long userId, ReviseGoal command) {
+        Goal goal = goals.findById(id).orElseThrow(ApiException::notFound);
+        portfolios.lockOwned(goal.getPortfolioId(), userId);
+        goal.revise(command.name(), command.targetAmount(), command.targetDate(), command.currentAmount());
+        return goal;
+    }
+    @Transactional
     public void delete(long id, long userId) {
         Goal goal = goals.findById(id).orElseThrow(ApiException::notFound);
         portfolios.lockOwned(goal.getPortfolioId(), userId);
         goals.delete(goal);
     }
+    public record ReviseGoal(String name, BigDecimal targetAmount, Instant targetDate, BigDecimal currentAmount) {}
     public record CreateGoal(long portfolioId, String name, BigDecimal targetAmount, Instant targetDate, BigDecimal currentAmount) {}
 }

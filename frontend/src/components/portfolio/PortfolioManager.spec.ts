@@ -61,7 +61,7 @@ describe('PortfolioManager', () => {
     const store = usePortfolioStore()
     expect(store.portfolios.map((p) => p.name)).toEqual(['First', 'Second'])
     expect(store.currentPortfolio?.name).toBe('Second')
-    expect(store.hasSavedSelection()).toBe(true)
+    expect(localStorage.getItem('selected_portfolio_id')).toBe(String(store.currentPortfolio?.id))
     expect(changes).toBe(1)
   })
 

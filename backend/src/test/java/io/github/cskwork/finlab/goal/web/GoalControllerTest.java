@@ -70,6 +70,25 @@ class GoalControllerTest {
         verify(service).delete(5, 7);
     }
 
+    @Test void updateMapsEveryFieldAndRequiresTheCurrentAmount() throws Exception {
+        var goal = new Goal(2, "Flat", new BigDecimal("1000"), TARGET, BigDecimal.TEN);
+        ReflectionTestUtils.setField(goal, "id", 5L);
+        when(service.update(eq(5L), eq(7L), any())).thenReturn(goal);
+        mvc.perform(put("/v1/goals/5").contentType(MediaType.APPLICATION_JSON).content("""
+                {"name":"Flat","targetAmount":1000,"targetDate":"2030-01-01T00:00:00Z","currentAmount":10}
+                """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Flat"));
+        verify(service).update(5, 7, new GoalService.ReviseGoal("Flat", new BigDecimal("1000"), TARGET, new BigDecimal("10")));
+        mvc.perform(put("/v1/goals/5").contentType(MediaType.APPLICATION_JSON).content("""
+                {"name":" ","targetAmount":0,"targetDate":"2030-01-01T00:00:00Z"}
+                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.fieldErrors.name").exists())
+                .andExpect(jsonPath("$.details.fieldErrors.targetAmount").exists())
+                .andExpect(jsonPath("$.details.fieldErrors.currentAmount").exists());
+        verifyNoMoreInteractions(service);
+    }
+
     private HandlerMethodArgumentResolver currentUser() {
         return new HandlerMethodArgumentResolver() {
             @Override public boolean supportsParameter(MethodParameter parameter) {

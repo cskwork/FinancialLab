@@ -33,7 +33,7 @@
           <h1 id="hero-title" class="hero-title">FinLab</h1>
           <p class="tagline">{{ t('landing.tagline') }}</p>
           <div class="cta-buttons" role="group" :aria-label="t('landing.primaryActions')">
-            <button type="button" class="btn btn--primary btn--lg" :disabled="isOpening" @click="openDemo">
+            <button type="button" class="btn btn--primary btn--lg" :disabled="isOpening" @click="openDemo()">
               <LayoutDashboard aria-hidden="true" />
               {{ isOpening ? t('landing.openingDemo') : t('landing.tryDashboard') }}
             </button>
@@ -102,7 +102,8 @@
           <div class="p-row p-answer">
             <dt>{{ t('landing.answer') }}</dt>
             <dd>
-              <button type="button" class="answer answer-btn" :disabled="isOpening" @click="openDemo">
+              <SampleAnswer @open="(query) => openDemo({ path: '/backtest', query })" />
+              <button type="button" class="answer answer-btn" :disabled="isOpening" @click="openDemo()">
                 {{ t('landing.openDemo') }}
                 <ArrowRight aria-hidden="true" />
               </button>
@@ -143,7 +144,9 @@
       <footer class="disclaimer">
         <p>
           {{ t('landing.footer') }}
-          <router-link to="/docs" class="footer-link">{{ t('landing.deployGuide') }}</router-link>
+          <a href="https://github.com/cskwork/FinancialLab" target="_blank" rel="noopener" class="footer-link">
+            {{ t('landing.source') }}<span class="sr-only">{{ t('common.opensNewTab') }}</span>
+          </a>
         </p>
       </footer>
     </div>
@@ -152,7 +155,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   LayoutDashboard,
@@ -169,6 +172,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useToast } from '@/composables/useToast'
 import { DEMO_EMAIL } from '@/utils/seedLoader'
 import { localizeError } from '@/utils/localizedMessages'
+import SampleAnswer from '@/components/landing/SampleAnswer.vue'
 import LocaleSelect from '@/components/common/LocaleSelect.vue'
 
 // Landing page - 프로젝트 소개 및 CTA
@@ -187,9 +191,9 @@ const backendUrl = computed({
 })
 
 /**
- * 원클릭 데모: 로그인되어 있지 않으면 데모 계정으로 로그인한 뒤 대시보드로 이동
+ * 원클릭 데모: 로그인되어 있지 않으면 데모 계정으로 로그인한 뒤 요청한 화면(기본은 대시보드)으로 이동
  */
-async function openDemo() {
+async function openDemo(target: RouteLocationRaw = '/dashboard') {
   if (isOpening.value) return
   if (!authStore.isAuthenticated) {
     isOpening.value = true
@@ -201,7 +205,7 @@ async function openDemo() {
       return
     }
   }
-  router.push('/dashboard')
+  router.push(target)
 }
 
 function activateMockMode() {
@@ -487,10 +491,14 @@ function activateLiveMode() {
 }
 
 .mode-body {
-  display: grid;
-  grid-template-columns: auto minmax(0, 28rem) minmax(0, 1fr);
-  gap: var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
   align-items: end;
+}
+
+.mode-url {
+  flex: 0 1 28rem;
 }
 
 .mode-actions {
@@ -521,14 +529,16 @@ function activateLiveMode() {
 }
 
 .mode-hint {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-sm);
+  flex-basis: 100%;
+  max-width: var(--measure);
+  margin: 0;
+  font-size: var(--text-base);
   line-height: 1.6;
   color: var(--ink-2);
 }
 
 .disclaimer {
-  margin-top: var(--space-16);
+  margin-top: var(--space-12);
   padding-top: var(--space-4);
   border-top: 1px solid var(--rule);
   font-size: var(--text-sm);
@@ -548,11 +558,6 @@ function activateLiveMode() {
   .hero {
     grid-template-columns: minmax(0, 1fr);
     padding: var(--space-8) 0 var(--space-12);
-  }
-
-  .mode-body {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
   }
 }
 

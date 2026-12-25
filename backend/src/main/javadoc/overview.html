@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><title>FinLab backend</title></head><body>
+<p>Spring Boot service behind the FinLab <code>/v1</code> API. Each feature owns one package tree, split into the same layers.
+ArchUnit checks on every build that dependencies only point down this list.</p>
+<ul>
+<li><b>web</b>: HTTP controllers, request validation and response records.</li>
+<li><b>application</b>: one transactional service per feature. Services that hold a user's own
+records (portfolio, transaction, holding, metrics, goal, plan) take the caller's user id and check ownership.</li>
+<li><b>domain</b>: rules and entities without HTTP. Start with
+{@link io.github.cskwork.finlab.transaction.domain.FifoLedger} (first-in, first-out cost) and
+{@link io.github.cskwork.finlab.metrics.domain.MetricsCalculator} (volatility, Sharpe ratio, drawdown).</li>
+<li><b>persistence</b>: Spring Data JPA repositories.</li>
+</ul>
+<p>To follow one write from request to database, read
+{@link io.github.cskwork.finlab.transaction.web.TransactionController#create TransactionController.create},
+{@link io.github.cskwork.finlab.transaction.application.TransactionService#create TransactionService.create} and
+{@link io.github.cskwork.finlab.portfolio.application.PortfolioService#lockOwned PortfolioService.lockOwned}: the portfolio row is locked, the whole ledger is
+replayed with the new row, and only a valid ledger is saved.</p>
+</body></html>

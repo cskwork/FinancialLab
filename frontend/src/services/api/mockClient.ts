@@ -5,7 +5,7 @@
 
 import { z } from 'zod'
 import Decimal from 'decimal.js'
-import { db } from '@/services/db/schema'
+import { db, type Goal, type Plan } from '@/services/db/schema'
 import {
   userRepository,
   portfolioRepository,
@@ -177,6 +177,43 @@ function computePortfolioMetrics(
       maxDrawdown
     }
   }
+}
+
+/** 요청한 기록이 없을 때. 백엔드의 404 ProblemDetail과 같은 code를 쓴다. */
+class NotFoundError extends Error {}
+
+function required<T>(record: T | undefined): T {
+  if (!record) throw new NotFoundError('리소스를 찾을 수 없습니다')
+  return record
+}
+
+/** 작업 결과를 API 응답 모양으로 감싼다: Zod 오류는 400, 없는 기록은 404, 나머지는 500에 해당하는 code가 된다. */
+async function respond<T>(fallback: string, invalid: string, action: () => Promise<T>): Promise<ApiResponse<T>> {
+  try {
+    return { success: true, data: await action() }
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return { success: false, error: { code: 'VALIDATION_ERROR', message: invalid, details: z.flattenError(error) } }
+    }
+    const code = error instanceof NotFoundError ? 'NOT_FOUND' : 'INTERNAL_ERROR'
+    return { success: false, error: { code, message: error instanceof Error ? error.message : fallback } }
+  }
+}
+
+function toGoalResponse(goal: Goal): schemas.GoalResponse {
+  return schemas.GoalResponseSchema.parse({ ...goal, targetDate: toISOString(goal.targetDate) })
+}
+
+function toPlanResponse(plan: Plan): schemas.PlanResponse {
+  return schemas.PlanResponseSchema.parse({
+    ...plan,
+    startDate: toISOString(plan.startDate),
+    endDate: plan.endDate ? toISOString(plan.endDate) : undefined
+  })
+}
+
+function planDates(plan: { startDate: string; endDate?: string }) {
+  return { startDate: new Date(plan.startDate), endDate: plan.endDate ? new Date(plan.endDate) : undefined }
 }
 
 /**
@@ -476,10 +513,17 @@ export class MockApiClient {
    * 거래 목록 조회
    */
   async getTransactions(
-    portfolioId: number
+    portfolioId: number,
+    query: Partial<schemas.TransactionQuery> = {}
   ): Promise<ApiResponse<schemas.TransactionResponse[]>> {
     try {
-      const transactions = await transactionRepository.findByPortfolioId(portfolioId)
+      const transactions = (await transactionRepository.findByPortfolioId(portfolioId)).filter(
+        (t) =>
+          (!query.type || t.type === query.type) &&
+          (!query.symbol || t.symbol === normalizeSymbol(query.symbol)) &&
+          (!query.startDate || t.timestamp >= new Date(query.startDate)) &&
+          (!query.endDate || t.timestamp <= new Date(query.endDate))
+      )
 
       const response = transactions.map((t) => ({
         id: t.id!,
@@ -608,16 +652,15 @@ export class MockApiClient {
       // 이후 매도가 의존하는 매수를 지우면 남은 원장의 holdings 계산이 실패한다. 연쇄 삭제 대신 거부한다.
       // 이미 깨진 원장(검증 도입 전 데이터)은 복구를 위해 삭제를 막지 않는다.
       const target = await transactionRepository.findById(id)
-      if (target) {
-        const ledger = await transactionRepository.findByPortfolioId(target.portfolioId)
-        const remainingError = findLedgerError(ledger.filter((t) => t.id !== id))
-        if (remainingError && !findLedgerError(ledger)) {
-          return {
-            success: false,
-            error: {
-              code: 'VALIDATION_ERROR',
-              message: `이 거래에 의존하는 이후 매도가 있어 삭제할 수 없습니다 (${remainingError})`
-            }
+      if (!target) return { success: false, error: { code: 'NOT_FOUND', message: '리소스를 찾을 수 없습니다' } }
+      const ledger = await transactionRepository.findByPortfolioId(target.portfolioId)
+      const remainingError = findLedgerError(ledger.filter((t) => t.id !== id))
+      if (remainingError && !findLedgerError(ledger)) {
+        return {
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: `이 거래에 의존하는 이후 매도가 있어 삭제할 수 없습니다 (${remainingError})`
           }
         }
       }
@@ -709,218 +752,67 @@ export class MockApiClient {
 
   // ========== Goals ==========
 
-  async getGoals(portfolioId: number): Promise<ApiResponse<schemas.GoalResponse[]>> {
-    try {
-      const goals = await goalRepository.findByPortfolioId(portfolioId)
-
-      const response = goals.map((goal) => ({
-        id: goal.id!,
-        portfolioId: goal.portfolioId,
-        name: goal.name,
-        targetAmount: goal.targetAmount,
-        targetDate: toISOString(goal.targetDate),
-        currentAmount: goal.currentAmount
-      }))
-
-      return {
-        success: true,
-        data: z.array(schemas.GoalResponseSchema).parse(response)
-      }
-    } catch (error) {
-      return {
-        success: false,
-        error: {
-          code: 'INTERNAL_ERROR',
-          message: error instanceof Error ? error.message : '목표 데이터를 불러오지 못했습니다'
-        }
-      }
-    }
+  getGoals(portfolioId: number): Promise<ApiResponse<schemas.GoalResponse[]>> {
+    return respond('목표 데이터를 불러오지 못했습니다', '목표 데이터가 유효하지 않습니다', async () =>
+      (await goalRepository.findByPortfolioId(portfolioId)).map(toGoalResponse)
+    )
   }
 
-  async createGoal(request: schemas.CreateGoalRequest): Promise<ApiResponse<schemas.GoalResponse>> {
-    try {
-      const validated = schemas.CreateGoalRequestSchema.parse(request)
-
-      const id = await goalRepository.create({
-        portfolioId: validated.portfolioId,
-        name: validated.name,
-        targetAmount: validated.targetAmount,
-        targetDate: new Date(validated.targetDate),
-        currentAmount: validated.currentAmount
-      })
-
-      const created = await goalRepository.findByPortfolioId(validated.portfolioId)
-      const goal = created.find((item) => item.id === id)
-
-      if (!goal) {
-        return {
-          success: false,
-          error: {
-            code: 'CREATION_FAILED',
-            message: '목표 생성에 실패했습니다'
-          }
-        }
-      }
-
-      const response: schemas.GoalResponse = {
-        id: goal.id!,
-        portfolioId: goal.portfolioId,
-        name: goal.name,
-        targetAmount: goal.targetAmount,
-        targetDate: toISOString(goal.targetDate),
-        currentAmount: goal.currentAmount
-      }
-
-      return {
-        success: true,
-        data: schemas.GoalResponseSchema.parse(response)
-      }
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return {
-          success: false,
-          error: {
-            code: 'VALIDATION_ERROR',
-            message: '목표 데이터가 유효하지 않습니다',
-            details: error.flatten()
-          }
-        }
-      }
-
-      return {
-        success: false,
-        error: {
-          code: 'INTERNAL_ERROR',
-          message: error instanceof Error ? error.message : '목표 생성 중 오류가 발생했습니다'
-        }
-      }
-    }
+  createGoal(request: schemas.CreateGoalRequest): Promise<ApiResponse<schemas.GoalResponse>> {
+    return respond('목표 생성 중 오류가 발생했습니다', '목표 데이터가 유효하지 않습니다', async () => {
+      const goal = schemas.CreateGoalRequestSchema.parse(request)
+      const id = await goalRepository.create({ ...goal, targetDate: new Date(goal.targetDate) })
+      return toGoalResponse(required(await goalRepository.findById(id)))
+    })
   }
 
-  async deleteGoal(id: number): Promise<ApiResponse<void>> {
-    try {
+  updateGoal(id: number, request: schemas.UpdateGoalRequest): Promise<ApiResponse<schemas.GoalResponse>> {
+    return respond('목표 수정에 실패했습니다', '목표 데이터가 유효하지 않습니다', async () => {
+      const goal = schemas.UpdateGoalRequestSchema.parse(request)
+      required(await goalRepository.findById(id))
+      await goalRepository.update(id, { ...goal, targetDate: new Date(goal.targetDate) })
+      return toGoalResponse(required(await goalRepository.findById(id)))
+    })
+  }
+
+  deleteGoal(id: number): Promise<ApiResponse<void>> {
+    return respond('목표 삭제에 실패했습니다', '목표 데이터가 유효하지 않습니다', async () => {
+      required(await goalRepository.findById(id))
       await goalRepository.delete(id)
-      return { success: true }
-    } catch (error) {
-      return {
-        success: false,
-        error: {
-          code: 'INTERNAL_ERROR',
-          message: error instanceof Error ? error.message : '목표 삭제에 실패했습니다'
-        }
-      }
-    }
+    })
   }
 
   // ========== Plans ==========
 
-  async getPlans(portfolioId: number): Promise<ApiResponse<schemas.PlanResponse[]>> {
-    try {
-      const plans = await planRepository.findByPortfolioId(portfolioId)
-
-      const response = plans.map((plan) => ({
-        id: plan.id!,
-        portfolioId: plan.portfolioId,
-        symbol: plan.symbol,
-        amountPerInterval: plan.amountPerInterval,
-        interval: plan.interval,
-        startDate: toISOString(plan.startDate),
-        endDate: plan.endDate ? toISOString(plan.endDate) : undefined,
-        isActive: plan.isActive
-      }))
-
-      return {
-        success: true,
-        data: z.array(schemas.PlanResponseSchema).parse(response)
-      }
-    } catch (error) {
-      return {
-        success: false,
-        error: {
-          code: 'INTERNAL_ERROR',
-          message: error instanceof Error ? error.message : '투자 계획을 불러오지 못했습니다'
-        }
-      }
-    }
+  getPlans(portfolioId: number): Promise<ApiResponse<schemas.PlanResponse[]>> {
+    return respond('투자 계획을 불러오지 못했습니다', '투자 계획 데이터가 유효하지 않습니다', async () =>
+      (await planRepository.findByPortfolioId(portfolioId)).map(toPlanResponse)
+    )
   }
 
-  async createPlan(request: schemas.CreatePlanRequest): Promise<ApiResponse<schemas.PlanResponse>> {
-    try {
-      const validated = schemas.CreatePlanRequestSchema.parse(request)
-
-      const id = await planRepository.create({
-        portfolioId: validated.portfolioId,
-        symbol: validated.symbol,
-        amountPerInterval: validated.amountPerInterval,
-        interval: validated.interval,
-        startDate: new Date(validated.startDate),
-        endDate: validated.endDate ? new Date(validated.endDate) : undefined,
-        isActive: validated.isActive ?? true
-      })
-
-      const plans = await planRepository.findByPortfolioId(validated.portfolioId)
-      const plan = plans.find((item) => item.id === id)
-
-      if (!plan) {
-        return {
-          success: false,
-          error: {
-            code: 'CREATION_FAILED',
-            message: '투자 계획 생성에 실패했습니다'
-          }
-        }
-      }
-
-      const response: schemas.PlanResponse = {
-        id: plan.id!,
-        portfolioId: plan.portfolioId,
-        symbol: plan.symbol,
-        amountPerInterval: plan.amountPerInterval,
-        interval: plan.interval,
-        startDate: toISOString(plan.startDate),
-        endDate: plan.endDate ? toISOString(plan.endDate) : undefined,
-        isActive: plan.isActive
-      }
-
-      return {
-        success: true,
-        data: schemas.PlanResponseSchema.parse(response)
-      }
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return {
-          success: false,
-          error: {
-            code: 'VALIDATION_ERROR',
-            message: '투자 계획 데이터가 유효하지 않습니다',
-            details: error.flatten()
-          }
-        }
-      }
-
-      return {
-        success: false,
-        error: {
-          code: 'INTERNAL_ERROR',
-          message: error instanceof Error ? error.message : '투자 계획 생성 중 오류가 발생했습니다'
-        }
-      }
-    }
+  createPlan(request: schemas.CreatePlanRequest): Promise<ApiResponse<schemas.PlanResponse>> {
+    return respond('투자 계획 생성 중 오류가 발생했습니다', '투자 계획 데이터가 유효하지 않습니다', async () => {
+      const plan = schemas.CreatePlanRequestSchema.parse(request)
+      const id = await planRepository.create({ ...plan, ...planDates(plan) })
+      return toPlanResponse(required(await planRepository.findById(id)))
+    })
   }
 
-  async deletePlan(id: number): Promise<ApiResponse<void>> {
-    try {
+  updatePlan(id: number, request: schemas.UpdatePlanRequest): Promise<ApiResponse<schemas.PlanResponse>> {
+    return respond('투자 계획 수정에 실패했습니다', '투자 계획 데이터가 유효하지 않습니다', async () => {
+      const plan = schemas.UpdatePlanRequestSchema.parse(request)
+      required(await planRepository.findById(id))
+      // endDate를 undefined로 넘기면 Dexie가 저장된 종료일을 지운다 (끝나는 날이 없는 계획)
+      await planRepository.update(id, { ...plan, ...planDates(plan) })
+      return toPlanResponse(required(await planRepository.findById(id)))
+    })
+  }
+
+  deletePlan(id: number): Promise<ApiResponse<void>> {
+    return respond('투자 계획 삭제에 실패했습니다', '투자 계획 데이터가 유효하지 않습니다', async () => {
+      required(await planRepository.findById(id))
       await planRepository.delete(id)
-      return { success: true }
-    } catch (error) {
-      return {
-        success: false,
-        error: {
-          code: 'INTERNAL_ERROR',
-          message: error instanceof Error ? error.message : '투자 계획 삭제에 실패했습니다'
-        }
-      }
-    }
+    })
   }
 
   // ========== Market Data Methods ==========

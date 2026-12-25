@@ -1,0 +1,365 @@
+{
+ "ranOn": "2026-12-25",
+ "lines": {
+  "covered": 820,
+  "total": 829
+ },
+ "branches": {
+  "covered": 301,
+  "total": 335
+ },
+ "packages": [
+  {
+   "name": "auth.application",
+   "lines": {
+    "covered": 76,
+    "total": 76
+   },
+   "branches": {
+    "covered": 27,
+    "total": 28
+   }
+  },
+  {
+   "name": "auth.config",
+   "lines": {
+    "covered": 7,
+    "total": 7
+   },
+   "branches": {
+    "covered": 16,
+    "total": 16
+   }
+  },
+  {
+   "name": "auth.domain",
+   "lines": {
+    "covered": 10,
+    "total": 10
+   },
+   "branches": {
+    "covered": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "auth.security",
+   "lines": {
+    "covered": 72,
+    "total": 72
+   },
+   "branches": {
+    "covered": 30,
+    "total": 36
+   }
+  },
+  {
+   "name": "auth.web",
+   "lines": {
+    "covered": 6,
+    "total": 6
+   },
+   "branches": {
+    "covered": 4,
+    "total": 4
+   }
+  },
+  {
+   "name": "common.error",
+   "lines": {
+    "covered": 51,
+    "total": 55
+   },
+   "branches": {
+    "covered": 17,
+    "total": 24
+   }
+  },
+  {
+   "name": "common.web",
+   "lines": {
+    "covered": 37,
+    "total": 37
+   },
+   "branches": {
+    "covered": 13,
+    "total": 20
+   }
+  },
+  {
+   "name": "config",
+   "lines": {
+    "covered": 30,
+    "total": 31
+   },
+   "branches": {
+    "covered": 38,
+    "total": 46
+   }
+  },
+  {
+   "name": "finlab",
+   "lines": {
+    "covered": 1,
+    "total": 3
+   },
+   "branches": {
+    "covered": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "goal.application",
+   "lines": {
+    "covered": 21,
+    "total": 21
+   },
+   "branches": {
+    "covered": 4,
+    "total": 4
+   }
+  },
+  {
+   "name": "goal.domain",
+   "lines": {
+    "covered": 19,
+    "total": 19
+   },
+   "branches": {
+    "covered": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "goal.web",
+   "lines": {
+    "covered": 14,
+    "total": 14
+   },
+   "branches": {
+    "covered": 2,
+    "total": 2
+   }
+  },
+  {
+   "name": "holding.application",
+   "lines": {
+    "covered": 22,
+    "total": 22
+   },
+   "branches": {
+    "covered": 4,
+    "total": 4
+   }
+  },
+  {
+   "name": "holding.web",
+   "lines": {
+    "covered": 8,
+    "total": 8
+   },
+   "branches": {
+    "covered": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "marketdata.application",
+   "lines": {
+    "covered": 17,
+    "total": 17
+   },
+   "branches": {
+    "covered": 8,
+    "total": 8
+   }
+  },
+  {
+   "name": "marketdata.domain",
+   "lines": {
+    "covered": 19,
+    "total": 19
+   },
+   "branches": {
+    "covered": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "marketdata.web",
+   "lines": {
+    "covered": 7,
+    "total": 7
+   },
+   "branches": {
+    "covered": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "metrics.application",
+   "lines": {
+    "covered": 36,
+    "total": 36
+   },
+   "branches": {
+    "covered": 16,
+    "total": 16
+   }
+  },
+  {
+   "name": "metrics.domain",
+   "lines": {
+    "covered": 33,
+    "total": 33
+   },
+   "branches": {
+    "covered": 18,
+    "total": 18
+   }
+  },
+  {
+   "name": "metrics.web",
+   "lines": {
+    "covered": 9,
+    "total": 9
+   },
+   "branches": {
+    "covered": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "plan.application",
+   "lines": {
+    "covered": 22,
+    "total": 22
+   },
+   "branches": {
+    "covered": 6,
+    "total": 6
+   }
+  },
+  {
+   "name": "plan.domain",
+   "lines": {
+    "covered": 26,
+    "total": 26
+   },
+   "branches": {
+    "covered": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "plan.web",
+   "lines": {
+    "covered": 17,
+    "total": 17
+   },
+   "branches": {
+    "covered": 2,
+    "total": 2
+   }
+  },
+  {
+   "name": "plan.web.validation",
+   "lines": {
+    "covered": 7,
+    "total": 7
+   },
+   "branches": {
+    "covered": 7,
+    "total": 8
+   }
+  },
+  {
+   "name": "portfolio.application",
+   "lines": {
+    "covered": 16,
+    "total": 16
+   },
+   "branches": {
+    "covered": 4,
+    "total": 4
+   }
+  },
+  {
+   "name": "portfolio.domain",
+   "lines": {
+    "covered": 18,
+    "total": 18
+   },
+   "branches": {
+    "covered": 4,
+    "total": 4
+   }
+  },
+  {
+   "name": "portfolio.persistence",
+   "lines": {
+    "covered": 14,
+    "total": 14
+   },
+   "branches": {
+    "covered": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "portfolio.web",
+   "lines": {
+    "covered": 11,
+    "total": 11
+   },
+   "branches": {
+    "covered": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "transaction.application",
+   "lines": {
+    "covered": 74,
+    "total": 76
+   },
+   "branches": {
+    "covered": 21,
+    "total": 22
+   }
+  },
+  {
+   "name": "transaction.domain",
+   "lines": {
+    "covered": 99,
+    "total": 99
+   },
+   "branches": {
+    "covered": 41,
+    "total": 41
+   }
+  },
+  {
+   "name": "transaction.persistence",
+   "lines": {
+    "covered": 9,
+    "total": 9
+   },
+   "branches": {
+    "covered": 8,
+    "total": 8
+   }
+  },
+  {
+   "name": "transaction.web",
+   "lines": {
+    "covered": 12,
+    "total": 12
+   },
+   "branches": {
+    "covered": 11,
+    "total": 14
+   }
+  }
+ ]
+}

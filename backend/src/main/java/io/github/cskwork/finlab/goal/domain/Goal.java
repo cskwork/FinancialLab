@@ -28,6 +28,13 @@ public class Goal {
         this.targetDate = targetDate;
         this.currentAmount = currentAmount;
     }
+    /** Replaces every editable field; the owning portfolio never changes. */
+    public void revise(String name, BigDecimal targetAmount, Instant targetDate, BigDecimal currentAmount) {
+        this.name = name;
+        this.targetAmount = targetAmount;
+        this.targetDate = targetDate;
+        this.currentAmount = currentAmount;
+    }
     public Long getId() { return id; }
     public long getPortfolioId() { return portfolioId; }
     public String getName() { return name; }

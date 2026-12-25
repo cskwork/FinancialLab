@@ -1,0 +1,14 @@
+{
+ "backendTests": 231,
+ "frontendTests": 320,
+ "failed": 0,
+ "lines": {
+  "covered": 820,
+  "total": 829
+ },
+ "branches": {
+  "covered": 301,
+  "total": 335
+ },
+ "ranOn": "2026-12-25"
+}

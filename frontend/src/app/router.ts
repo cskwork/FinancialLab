@@ -4,12 +4,15 @@
  */
 
 import { createRouter, createWebHistory, type RouteLocationNormalizedLoaded, type RouteRecordRaw } from 'vue-router'
+import { ref } from 'vue'
 import i18n from '@/i18n'
 import { useAuthStore } from '@/stores/authStore'
+import { useToast } from '@/composables/useToast'
+import { logger } from '@/utils/logger'
 import { whenSeedReady } from '@/utils/seedLoader'
 
 // 라우트 정의 (lazy loading)
-const routes: RouteRecordRaw[] = [
+export const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'landing',
@@ -83,9 +86,43 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/docs/methods',
+    name: 'docs-methods',
+    component: () => import('@/pages/MethodsPage.vue'),
+    meta: {
+      titleKey: 'titles.methods',
+      requiresAuth: false
+    }
+  },
+  {
+    path: '/docs/tests',
+    name: 'docs-tests',
+    // 예전 문서 허브가 안내하던 주소
+    alias: '/docs/tests/index.html',
+    component: () => import('@/pages/TestReportPage.vue'),
+    meta: {
+      titleKey: 'titles.tests',
+      requiresAuth: false
+    }
+  },
+  {
+    path: '/docs/coverage',
+    name: 'docs-coverage',
+    alias: '/docs/coverage/index.html',
+    component: () => import('@/pages/CoverageReportPage.vue'),
+    meta: {
+      titleKey: 'titles.coverage',
+      requiresAuth: false
+    }
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
-    redirect: '/'
+    component: () => import('@/pages/NotFoundPage.vue'),
+    meta: {
+      titleKey: 'titles.notFound',
+      requiresAuth: false
+    }
   }
 ]
 
@@ -132,6 +169,30 @@ router.beforeEach(async (to) => {
   }
 
   return true
+})
+
+/**
+ * 화면 파일을 내려받지 못했을 때.
+ * 새 배포로 파일 이름이 바뀌었으면 주소로 다시 이동하면 풀린다. 같은 주소에서 두 번 실패하면 안내만 한다.
+ */
+/** 첫 화면부터 불러오지 못해 보여 줄 화면이 없는 상태 */
+export const pageUnavailable = ref(false)
+
+const RELOADED_KEY = 'finlab_reloaded_for'
+router.onError((error: unknown, to) => {
+  logger.error('Route failed to load', error)
+  if (navigator.onLine && sessionStorage.getItem(RELOADED_KEY) !== to.fullPath) {
+    sessionStorage.setItem(RELOADED_KEY, to.fullPath)
+    window.location.assign(to.fullPath)
+    return
+  }
+  if (router.currentRoute.value.matched.length === 0) pageUnavailable.value = true
+  else useToast().error(i18n.global.t('errors.pageLoad'))
+})
+router.afterEach((_to, _from, failure) => {
+  if (failure) return
+  sessionStorage.removeItem(RELOADED_KEY)
+  pageUnavailable.value = false
 })
 
 export default router
