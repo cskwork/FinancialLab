@@ -7,14 +7,8 @@
       <label for="goal-name">{{ t('goals.goalName') }}</label>
       <input id="goal-name" v-model.trim="form.name" type="text" maxlength="100" required autocomplete="off" :placeholder="t('goals.goalNamePlaceholder')" />
     </div>
-    <div class="field">
-      <label for="goal-target">{{ t('goals.targetAmountUsd') }}</label>
-      <input id="goal-target" v-model.number="form.targetAmount" type="number" inputmode="decimal" min="0.0001" step="0.0001" required />
-    </div>
-    <div class="field">
-      <label for="goal-current">{{ t('goals.savedSoFarUsd') }}</label>
-      <input id="goal-current" v-model.number="form.currentAmount" type="number" inputmode="decimal" min="0" step="0.0001" />
-    </div>
+    <MoneyField id="goal-target" v-model="form.targetAmount" :label="t('goals.targetAmountUsd')" required />
+    <MoneyField id="goal-current" v-model="form.currentAmount" :label="t('goals.savedSoFarUsd')" min="0" allow-zero />
     <div class="field">
       <label for="goal-date">{{ t('goals.targetDate') }}</label>
       <input id="goal-date" v-model="form.targetDate" type="date" required />
@@ -30,6 +24,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import MoneyField from '@/components/common/MoneyField.vue'
 import type { GoalResponse, UpdateGoalRequest } from '@/services/api/schemas'
 import { toDateInputValue } from '@/utils/dateInput'
 import { storedDay } from '@/utils/planSchedule'

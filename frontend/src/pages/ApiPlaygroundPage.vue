@@ -28,7 +28,7 @@
         <article v-if="operation" class="details">
           <header class="details-header">
             <h2>{{ summaryOf(operation) }}</h2>
-            <p>{{ operation.description }}</p>
+            <p>{{ specText(operation.description, locale) }}</p>
             <code>{{ operation.method }} {{ operation.path }}</code>
           </header>
 
@@ -118,12 +118,13 @@ import { useAuthStore } from '@/stores/authStore'
 import { useConfigStore } from '@/stores/configStore'
 import { usePortfolioStore } from '@/stores/portfolioStore'
 import { failureMessage } from '@/utils/localizedMessages'
+import { specText } from '@/utils/apiKorean'
 import { logger } from '@/utils/logger'
 import { bodyFromRecord, buildUrl, missingParameters, parseSpec, toCurl, type ApiOperation, type OpenApiSpec } from '@/utils/openApiSpec'
 
 const route = useRoute()
 const router = useRouter()
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const configStore = useConfigStore()
 const authStore = useAuthStore()
 const portfolioStore = usePortfolioStore()

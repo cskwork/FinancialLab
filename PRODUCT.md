@@ -25,7 +25,7 @@ Runs entirely in the browser (IndexedDB + Web Workers) behind the same contract 
 
 - Mock mode is the default and needs no server (the page itself must be reachable, since there is no service worker); Live mode needs a backend URL (default placeholder `https://finlab-api.fly.dev`, not verified to be running).
 - Login is mock: any email, no password; `demo@finlab.app` is the demo account.
-- UI language defaults to English with a Korean toggle (nav settings, plus a compact selector on landing and login); app-authored copy is translated in both. Stored user data and OpenAPI/technical identifiers stay as written.
+- UI language starts in the browser's language (Korean or English, otherwise English) with a toggle (nav settings, plus a compact selector on landing and login); app-authored copy is translated in both. The names and notes of the bundled sample records are shown in the current language; storage is not changed. Everything a user wrote and technical identifiers stay as written.
 - Deployed on Vercel as a static SPA (`vercel.json`), built from `frontend/`.
 
 ## Capabilities and Constraints

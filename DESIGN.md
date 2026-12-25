@@ -188,12 +188,12 @@ Square corners throughout (`border-radius: 0`). Borders are 1 px (printed rules,
 - **Binding strip (NavBar).** Dark strip, numbered sheet tabs `01–04`; the active tab takes the paper colour and joins the page below. Settings (language, mock/live backend) live in a `<details>` panel with a MOCK/LIVE chip.
 - **Title block (`TitleBlock.vue`).** Ruled grid: subject cell holding the H1 and a one-line subtitle, a SHEET cell (`02 / 04`, `App. A`), and an optional actions cell. No eyebrow label above the H1.
 - **Buttons (`.btn`).** 44 px min height, label face caps. Primary is solid graphite and gains a highlighter underline on hover; secondary is outlined; quiet has no border; danger is red pencil. Icons come from lucide-vue-next at 18 px.
-- **Fields (`.field`).** Writing lines: raised paper fill, 1.5 px graphite underline, label above in label face.
+- **Fields (`.field`).** Writing lines: raised paper fill, 1.5 px graphite underline, label above in label face. Amounts use `MoneyField.vue`: the unit stands inside the line, and in Korean a small 원/달러 switch sits on the label row.
 - **Segmented control (`.seg`).** Outlined group; pressed segment is solid graphite. Used for backend mode and transaction type filters (with counts).
 - **Answer (`.answer`, `.verdict`).** 2 px graphite box with a highlighter band; the backtest verdict's box draws left to right once per run.
 - **Dialog (`PortfolioManager.vue`).** Native `<dialog>`: raised paper, 2 px graphite border, no rounded corners. Destructive rows ask again in place.
 - **Ledger tables.** Label-face heads on a 2 px rule, 1 px printed row rules, mono right-aligned figures, sunk-paper row hover.
-- **Session chart (`SessionChart.vue`).** SVG on the grid for dollar series over trading sessions: graphite first series, blue-pencil second series, dashed reference line. The dashboard hatches the gap between market value and cost basis and marks buys (graphite, pointing up below the line) and sells (red pencil, pointing down above it). One scrub marker, defaulting to the last session; pointer or ← → Home End move it and the readout above updates.
+- **Session chart (`SessionChart.vue`).** SVG on the grid for dollar series over trading sessions: graphite first series, blue-pencil second series, dashed reference line. A gap of more than two weeks breaks the axis with a double slash and a dotted bridge. The dashboard hatches the gap between market value and cost basis and marks buys (graphite, pointing up below the line) and sells (red pencil, pointing down above it). One scrub marker, defaulting to the last session; pointer or ← → Home End move it and the readout above updates.
 - **Empty sheet (`EmptySheet.vue`).** Pencil-sketched empty axes (`/images/empty-axes.webp`) beside the message and one action; compact variant drops the image.
 - **Toast slips.** Raised paper slip with an inked border and a kind chip (Done uses the highlighter).
 

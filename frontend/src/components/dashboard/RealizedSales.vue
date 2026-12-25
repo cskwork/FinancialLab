@@ -17,16 +17,22 @@
           <strong>{{ sale.symbol }}</strong>
           <span class="fig">{{ formatShares(sale.qtyBuy, locale) }} {{ t('dashboard.sharesUnit') }}</span>
           <span class="fig sale-date">{{ day(sale.soldAt) }}</span>
-          <strong class="fig sale-result" :class="{ negative: sale.realizedPnL < 0 }">{{ formatSignedUsd(sale.realizedPnL, locale) }}</strong>
         </div>
         <dl class="sale-working">
           <div>
             <dt>{{ t('performance.netProceeds') }}</dt>
             <dd class="fig">{{ formatUsd(sale.proceeds, locale) }}</dd>
           </div>
-          <div v-for="(lot, j) in sale.matches" :key="j">
-            <dt>{{ t('performance.lotUsed', { date: day(lot.purchaseDate) }) }}</dt>
-            <dd class="fig">− {{ formatShares(lot.qty, locale) }} × {{ formatUsd(lot.unitCost, locale) }}</dd>
+          <div v-for="(lot, j) in sale.lots" :key="j">
+            <dt>
+              {{ t('performance.lotUsed', { date: day(lot.purchaseDate) }) }}
+              <span class="fig">{{ formatShares(lot.qty, locale) }} × {{ formatUnitCost(lot.unitCost, locale) }}</span>
+            </dt>
+            <dd class="fig">− {{ formatUsd(lot.cost, locale) }}</dd>
+          </div>
+          <div class="sale-sum">
+            <dt>{{ t('performance.realizedPnL') }}</dt>
+            <dd class="fig" :class="{ negative: sale.realizedPnL < 0 }">{{ formatSignedUsd(sale.realizedPnL, locale) }}</dd>
           </div>
         </dl>
       </li>
@@ -42,7 +48,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import type { SaleRecord } from '@/utils/fifoCalculator'
-import { formatSessionDay, formatShares, formatSignedUsd, formatUsd } from '@/utils/localeFormat'
+import { formatSessionDay, formatShares, formatSignedUsd, formatUnitCost, formatUsd } from '@/utils/localeFormat'
+import { saleWorking } from '@/utils/saleWorking'
 
 const PAGE = 4
 
@@ -50,7 +57,9 @@ const props = defineProps<{ sales: SaleRecord[] }>()
 const { t, locale } = useI18n()
 
 const showAll = ref(false)
-const visible = computed(() => (showAll.value ? props.sales : props.sales.slice(0, PAGE)))
+const visible = computed(() =>
+  (showAll.value ? props.sales : props.sales.slice(0, PAGE)).map((sale) => ({ ...sale, ...saleWorking(sale) }))
+)
 
 // 차트의 매도 표시와 같은 날짜(UTC 거래일)를 쓴다
 function day(date: Date): string {
@@ -93,11 +102,6 @@ function day(date: Date): string {
   font-size: var(--text-xs);
 }
 
-.sale-result {
-  margin-left: auto;
-  font-size: var(--text-lg);
-}
-
 .sale-working {
   margin: var(--space-2) 0 0;
   color: var(--ink-2);
@@ -113,7 +117,21 @@ function day(date: Date): string {
 }
 
 .sale-working dd {
-  margin: 0;
+  margin: 0 0 0 auto;
+}
+
+/* the subtraction, ruled off like any other sum on the pad */
+.sale-working > .sale-sum {
+  align-items: baseline;
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--ink-3);
+  color: var(--ink);
+}
+
+.sale-sum dd {
+  font-size: var(--text-lg);
+  font-weight: 600;
 }
 
 .btn {

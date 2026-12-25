@@ -14,16 +14,13 @@
       </datalist>
     </div>
     <div class="field">
-      <label for="plan-amount">{{ t('goals.amountPerIntervalUsd') }}</label>
-      <input id="plan-amount" v-model.number="form.amountPerInterval" type="number" inputmode="decimal" min="0.0001" step="0.0001" required />
-    </div>
-    <div class="field">
       <label for="plan-interval">{{ t('goals.interval') }}</label>
       <select id="plan-interval" v-model="form.interval" required>
         <option value="WEEKLY">{{ t('goals.weekly') }}</option>
         <option value="MONTHLY">{{ t('goals.monthly') }}</option>
       </select>
     </div>
+    <MoneyField id="plan-amount" v-model="form.amountPerInterval" class="span-2" :label="t('goals.amountPerIntervalUsd')" required />
     <div class="field">
       <label for="plan-start">{{ t('goals.startDate') }}</label>
       <input id="plan-start" v-model="form.startDate" type="date" required />
@@ -46,6 +43,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import MoneyField from '@/components/common/MoneyField.vue'
 import type { PlanResponse, UpdatePlanRequest } from '@/services/api/schemas'
 import { toDateInputValue } from '@/utils/dateInput'
 import { storedDay } from '@/utils/planSchedule'

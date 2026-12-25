@@ -15,6 +15,8 @@ export function useRecordPanel(kind: 'goal' | 'plan') {
   const toast = useToast()
   const open = ref<OpenState>(null)
   const saving = ref(false)
+  /** 방금 저장한 기록. 목록에서 어느 줄인지 표시한다. */
+  const justSaved = ref<number | null>(null)
 
   const isOpen = (mode: 'edit' | 'delete' | 'savings', id: number) =>
     open.value !== null && open.value.mode === mode && 'id' in open.value && open.value.id === id
@@ -27,14 +29,17 @@ export function useRecordPanel(kind: 'goal' | 'plan') {
     document.getElementById(id === null ? `${kind}-add` : `${kind}-edit-${id}`)?.focus()
   }
 
-  async function run(action: () => Promise<boolean>, messages: { done: string; failedKey: string; removed?: boolean }) {
+  async function run(action: () => Promise<boolean>, messages: { done: string; failedKey: string; removed?: boolean; savedId?: () => number | undefined }) {
     if (saving.value) return
     saving.value = true
     try {
       if (await action()) {
         if (messages.removed) toast.warning(messages.done)
         else toast.success(messages.done)
+        justSaved.value = messages.savedId?.() ?? null
         await close()
+        // 새 기록이 화면 밖에 생겨도 찾을 필요가 없게 한다
+        if (justSaved.value !== null) document.getElementById(`${kind}-${justSaved.value}`)?.scrollIntoView({ block: 'nearest' })
       } else {
         toast.error(failureMessage(messages.failedKey, store.error))
         store.clearError()
@@ -44,5 +49,5 @@ export function useRecordPanel(kind: 'goal' | 'plan') {
     }
   }
 
-  return { open, saving, isOpen, close, run }
+  return { open, saving, justSaved, isOpen, close, run }
 }

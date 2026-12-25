@@ -33,13 +33,13 @@ class MetricsServiceTest {
                 Map.of("AAPL", List.of(candle("AAPL", "2024-01-01", "100"), candle("AAPL", "2024-01-02", "104"),
                         candle("AAPL", "2024-01-03", "104")),
                         "SPY", List.of(candle("SPY", "2024-01-01", "100"), candle("SPY", "2024-01-02", "100"),
-                        candle("SPY", "2024-01-03", "100")))));
+                        candle("SPY", "2024-01-03", "100"))), new BigDecimal("3975.4")));
 
         var snapshot = service.metrics(3, 7);
 
         // Market-value weights are 1/2, so the aggregate daily returns are [2%, 0%].
         assertThat(snapshot.totalValue()).isEqualByComparingTo("200");
-        assertThat(snapshot.cash()).isZero();
+        assertThat(snapshot.cash()).isEqualByComparingTo("3975.4");
         assertThat(snapshot.pnlDaily()).isZero();
         assertThat(snapshot.pnlYTD()).isEqualByComparingTo("4");
         assertThat(snapshot.volatility()).isCloseTo(Math.sqrt(252), offset(1e-12));
@@ -52,21 +52,21 @@ class MetricsServiceTest {
 
     @Test
     void emptyPortfolioReturnsZeroSnapshot() {
-        when(holdings.valuation(3, 7)).thenReturn(new Valuation(List.of(), Map.of()));
+        when(holdings.valuation(3, 7)).thenReturn(new Valuation(List.of(), Map.of(), BigDecimal.ZERO));
 
         assertZeroSnapshot(service.metrics(3, 7));
     }
 
     @Test
     void zeroMarketValueReturnsZeroSnapshot() {
-        when(holdings.valuation(3, 7)).thenReturn(new Valuation(List.of(holding("AAPL", "0")), Map.of()));
+        when(holdings.valuation(3, 7)).thenReturn(new Valuation(List.of(holding("AAPL", "0")), Map.of(), BigDecimal.ZERO));
 
         assertZeroSnapshot(service.metrics(3, 7));
     }
 
     @Test
     void noPriceHistoryKeepsValuationAndZeroRiskMetrics() {
-        when(holdings.valuation(3, 7)).thenReturn(new Valuation(List.of(holding("UNKNOWN", "100")), Map.of()));
+        when(holdings.valuation(3, 7)).thenReturn(new Valuation(List.of(holding("UNKNOWN", "100")), Map.of(), BigDecimal.ZERO));
 
         var snapshot = service.metrics(3, 7);
 
@@ -83,7 +83,7 @@ class MetricsServiceTest {
         when(holdings.valuation(3, 7)).thenReturn(new Valuation(List.of(holding("AAPL", "100"), holding("SPY", "100")),
                 Map.of("AAPL", List.of(candle("AAPL", "2024-01-01", "0"), candle("AAPL", "2024-01-02", "100"),
                         candle("AAPL", "2024-01-03", "90")),
-                        "SPY", List.of(candle("SPY", "2024-01-01", "100"), candle("SPY", "2024-01-02", "104")))));
+                        "SPY", List.of(candle("SPY", "2024-01-01", "100"), candle("SPY", "2024-01-02", "104"))), null));
 
         var snapshot = service.metrics(3, 7);
 
@@ -91,6 +91,8 @@ class MetricsServiceTest {
         assertThat(snapshot.pnlDaily().doubleValue()).isCloseTo(-10, offset(1e-12));
         assertThat(snapshot.pnlYTD().doubleValue()).isCloseTo(-6.2, offset(1e-12));
         assertThat(snapshot.maxDrawdown()).isCloseTo(5, offset(1e-12));
+        // An unknown balance stays unknown; it is never reported as zero.
+        assertThat(snapshot.cash()).isNull();
     }
 
     @Test
@@ -98,7 +100,7 @@ class MetricsServiceTest {
         var aapl = readCandles("AAPL");
         var spy = readCandles("SPY");
         when(holdings.valuation(3, 7)).thenReturn(new Valuation(
-                List.of(holding("AAPL", "19176.3"), holding("SPY", "12754")), Map.of("AAPL", aapl, "SPY", spy)));
+                List.of(holding("AAPL", "19176.3"), holding("SPY", "12754")), Map.of("AAPL", aapl, "SPY", spy), null));
 
         var snapshot = service.metrics(3, 7);
 

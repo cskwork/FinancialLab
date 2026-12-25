@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Transaction } from '@/services/db/schema'
 import seed from '../../public/data/seeds/sample-transactions.json'
-import { buildCashLedger, grossAmount, netAmount } from './cashLedger'
+import { buildCashLedger, cashBalance, grossAmount, netAmount } from './cashLedger'
 
 const tx = (id: number, type: Transaction['type'], qty?: number, price?: number, fee = 0, day = id): Transaction => ({
   id, portfolioId: 1, type, qty, price, fee, symbol: type === 'BUY' || type === 'SELL' ? 'SPY' : undefined,
@@ -41,6 +41,12 @@ describe('buildCashLedger', () => {
   it('does not report a shortfall for a ledger that never recorded cash', () => {
     const ledger = buildCashLedger([tx(1, 'BUY', 1, 100)])
     expect(ledger).toMatchObject({ tracksCash: false, balance: null, firstShortfall: null })
+  })
+
+  it('gives one balance to every screen: zero for an empty ledger, null when it cannot be known', () => {
+    expect(cashBalance([])).toBe(0)
+    expect(cashBalance([tx(1, 'BUY', 1, 100)])).toBeNull()
+    expect(cashBalance([tx(1, 'DEPOSIT', 5000, 1), tx(2, 'BUY', 10, 400, 1.25), tx(3, 'SELL', 4, 420, 1)])).toBe(2677.75)
   })
 
   it('names the first trade that spent more than the cash on hand', () => {

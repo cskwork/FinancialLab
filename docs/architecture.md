@@ -296,7 +296,7 @@ Backend failure handling is the [Errors](#errors) table above.
 - The login limiter and hashing semaphore are per process; several instances need a shared or edge limiter.
 - Ledger writes in one portfolio serialize and replay the whole ledger (linear in its length); transaction lists stop at
   1000 rows without a cursor; other collections are unpaginated.
-- Metrics keep the mock's semantics: latest market-value weights, `cash = 0`, `pnlYTD` compounds all sampled history.
+- Metrics keep the mock's semantics: latest market-value weights, `cash` is the ledger balance or `null` when unknown, `pnlYTD` compounds all sampled history.
 - Backtests run only in the browser on IndexedDB samples and model no fees or slippage.
 - FIFO and metrics rules exist twice (TypeScript mock and Java backend). Contract fixtures check shapes; matching values
   rely on both test suites pinning the same reference numbers.

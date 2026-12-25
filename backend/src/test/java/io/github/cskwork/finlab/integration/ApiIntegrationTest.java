@@ -209,7 +209,8 @@ class ApiIntegrationTest {
         Map<String, Object> metrics = object(call(HttpMethod.GET, "/v1/metrics/portfolio/" + id, token, null, 200));
         assertShape("metrics", metrics);
         assertThat(number(metrics, "totalValue").doubleValue()).isCloseTo(31930.3, within(0.000000001));
-        assertThat(number(metrics, "cash").doubleValue()).isZero();
+        // The balance the dashboard shows for the same ledger.
+        assertThat(number(metrics, "cash").doubleValue()).isCloseTo(3975.4, within(0.000000001));
         assertThat(number(metrics, "sharpe").doubleValue()).isCloseTo(5.4106641762, within(0.000000001));
     }
 
@@ -450,6 +451,8 @@ class ApiIntegrationTest {
                 Map.of("portfolioId", id, "type", "DEPOSIT", "timestamp", NEXT), 201));
         assertThat(deposit).doesNotContainKeys("symbol", "qty", "price", "note");
         assertThat(number(deposit, "fee").doubleValue()).isZero();
+        // A deposit without an amount leaves the balance unknown: null, not zero and not a missing field.
+        assertThat(object(call(HttpMethod.GET, "/v1/metrics/portfolio/" + id, token, null, 200))).containsEntry("cash", null);
         Map<String, Object> plan = object(call(HttpMethod.POST, "/v1/portfolios/" + id + "/plans", token,
                 Map.of("portfolioId", id, "symbol", "SPY", "amountPerInterval", 100, "interval", "WEEKLY", "startDate", START), 201));
         assertThat(plan).doesNotContainKey("endDate");

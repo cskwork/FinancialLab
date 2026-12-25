@@ -26,11 +26,12 @@
     <LoadingSpinner v-if="store.isLoadingGoals" :message="t('goals.loadingGoals')" />
     <EmptySheet v-else-if="store.goals.length === 0" compact>{{ t('goals.noGoals') }}</EmptySheet>
     <ul v-else class="record-list">
-      <li v-for="goal in store.goals" :key="goal.id">
+      <li v-for="goal in goals" :id="`goal-${goal.id}`" :key="goal.id" :class="{ 'just-saved': justSaved === goal.id }">
         <GoalForm v-if="isOpen('edit', goal.id)" :goal="goal" :saving="saving" @save="(values) => update(goal.id, values)" @cancel="close" />
         <template v-else>
           <div class="record-title">
             <h3>{{ goal.name }}</h3>
+            <span v-if="justSaved === goal.id" class="saved-chip">{{ t('goals.justSaved') }}</span>
             <span class="pct fig">{{ formatNumber(progressOf(goal), locale, 0) }}%</span>
           </div>
           <div
@@ -50,13 +51,11 @@
               <template #date>{{ formatSessionDay(storedDay(goal.targetDate), locale) }}</template>
             </i18n-t>
           </p>
+          <p v-if="locale === 'ko'" class="record-note">{{ t('goals.savedOfWon', { saved: formatWon(goal.currentAmount), target: formatWon(goal.targetAmount) }) }}</p>
           <p class="record-note" :class="{ loss: paceOf(goal).status === 'overdue' }">{{ paceText(goal) }}</p>
 
           <form v-if="isOpen('savings', goal.id)" class="savings" @submit.prevent="addSavings(goal)">
-            <div class="field">
-              <label :for="`goal-savings-${goal.id}`">{{ t('goals.savingsAmount') }}</label>
-              <input :id="`goal-savings-${goal.id}`" v-model.number="savings" type="number" inputmode="decimal" min="0.0001" step="0.0001" required />
-            </div>
+            <MoneyField :id="`goal-savings-${goal.id}`" v-model="savings" :label="t('goals.savingsAmount')" required />
             <button type="submit" class="btn btn--primary" :disabled="saving">{{ t('goals.savingsSave') }}</button>
             <button type="button" class="btn btn--quiet" @click="close">{{ t('common.cancel') }}</button>
           </form>
@@ -86,11 +85,12 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Decimal from 'decimal.js'
 import { Pencil, Plus, Trash2, X } from 'lucide-vue-next'
 import ConfirmStrip from '@/components/common/ConfirmStrip.vue'
+import MoneyField from '@/components/common/MoneyField.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import EmptySheet from '@/components/pad/EmptySheet.vue'
 import GoalForm from './GoalForm.vue'
@@ -98,6 +98,8 @@ import { useGoalPace } from '@/composables/useGoalPace'
 import { useRecordPanel } from '@/composables/useRecordPanel'
 import type { GoalResponse, UpdateGoalRequest } from '@/services/api/schemas'
 import { useGoalPlanStore } from '@/stores/goalPlanStore'
+import { formatWon } from '@/utils/exampleRate'
+import { displaySampleText } from '@/utils/sampleText'
 import { formatNumber, formatSessionDay, formatUsd } from '@/utils/localeFormat'
 import { storedDay } from '@/utils/planSchedule'
 
@@ -105,20 +107,24 @@ const props = defineProps<{ portfolioId: number }>()
 
 const { t, locale } = useI18n()
 const store = useGoalPlanStore()
-const { open, saving, isOpen, close, run } = useRecordPanel('goal')
+const { open, saving, justSaved, isOpen, close, run } = useRecordPanel('goal')
 const { paceOf, paceText } = useGoalPace()
+/** 새로 만든 목표부터 보여 준다: 저장한 뒤 화면 아래에서 찾지 않게 한다 */
+const goals = computed(() =>
+  store.goals.toSorted((a, b) => b.id - a.id).map((goal) => ({ ...goal, name: displaySampleText(goal.name, locale.value) }))
+)
 const savings = ref<number | ''>('')
 
 // 목표 달성률 (0-100%)
 const progressOf = ({ currentAmount, targetAmount }: GoalResponse) =>
   targetAmount > 0 ? Math.min(100, Math.max(0, (currentAmount / targetAmount) * 100)) : 0
 
-const saved = () => ({ done: t('goals.goalSaved'), failedKey: 'goals.goalSaveFailed' })
+const saved = (savedId: () => number | undefined) => ({ done: t('goals.goalSaved'), failedKey: 'goals.goalSaveFailed', savedId })
 
 const create = (values: UpdateGoalRequest) =>
-  run(() => store.createGoal({ ...values, portfolioId: props.portfolioId }), saved())
+  run(() => store.createGoal({ ...values, portfolioId: props.portfolioId }), saved(() => goals.value[0]?.id))
 
-const update = (id: number, values: UpdateGoalRequest) => run(() => store.updateGoal(id, values), saved())
+const update = (id: number, values: UpdateGoalRequest) => run(() => store.updateGoal(id, values), saved(() => id))
 
 async function openSavings(id: number) {
   savings.value = ''
@@ -130,7 +136,8 @@ async function openSavings(id: number) {
 function addSavings(goal: GoalResponse) {
   if (!savings.value) return
   const currentAmount = new Decimal(goal.currentAmount).plus(savings.value).toNumber()
-  const { name, targetAmount, targetDate } = goal
+  // 화면에서 번역한 예시 이름이 저장된 이름을 바꾸지 않게 원래 기록의 이름을 보낸다
+  const { name, targetAmount, targetDate } = store.goals.find(({ id }) => id === goal.id) ?? goal
   return update(goal.id, { name, targetAmount, targetDate: new Date(targetDate).toISOString(), currentAmount })
 }
 

@@ -49,7 +49,7 @@
               <Settings2 aria-hidden="true" />
               <span>{{ t('nav.settings') }}</span>
               <span class="mode-chip" :class="{ live: backendMode === 'live' }">
-                {{ backendMode === 'mock' ? t('nav.mock') : t('nav.live') }}
+                {{ backendMode === 'mock' ? t('nav.sampleChip') : t('nav.live') }}
               </span>
             </summary>
             <div class="settings-panel">

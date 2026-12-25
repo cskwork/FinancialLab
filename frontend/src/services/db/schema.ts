@@ -82,7 +82,7 @@ export interface MetricSnapshot {
   portfolioId: number
   asOf: Date
   totalValue: number
-  cash: number
+  cash: number | null
   pnlDaily: number
   pnlYTD: number
   volatility: number

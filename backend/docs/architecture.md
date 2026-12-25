@@ -86,7 +86,9 @@ valuation and build date-sorted daily percent returns weighted by latest market 
 rate is **0.02**, converted to daily percent with `rate * 100 / 252`; volatility and Sharpe annualize with
 `sqrt(252)`. Maximum drawdown compounds returns from an initial equity value of one.
 
-The contract intentionally preserves `cash=0`, computed holdings IDs, and metrics `id=0`. `pnlDaily` scales the
+`cash` is the ledger balance from `CashLedger`, by the same rules as the frontend's `cashLedger.ts`: zero for an empty
+ledger, `null` when the recorded deposits and withdrawals cannot tell it. `totalValue` stays shares only. The contract
+intentionally preserves computed holdings IDs and metrics `id=0`. `pnlDaily` scales the
 last sampled return by current total value; `pnlYTD` compounds the entire available history. These are mock
 compatibility semantics, not a cash-flow-adjusted portfolio return series.
 

@@ -6,7 +6,10 @@
   <section id="tx-entry" class="block entry" aria-labelledby="entry-heading">
     <div class="block-head">
       <h2 id="entry-heading">{{ t('transactions.newHeading') }}</h2>
-      <p>{{ copied ? t('transactions.copiedHint') : t('transactions.requiredHint') }}</p>
+      <p>
+        {{ copied ? t('transactions.copiedHint') : t('transactions.requiredHint') }}
+        <template v-if="!copied && lastPriceDay">{{ t('transactions.dateHint', { date: formatSessionDay(lastPriceDay, locale) }) }}</template>
+      </p>
     </div>
     <form class="entry-line" @submit.prevent="submit">
       <div class="field f-date">
@@ -65,7 +68,7 @@
       <div id="symbol-hint" class="entry-hints" aria-live="polite">
         <template v-if="!isCash">
           <p v-if="suggestion">
-            {{ t('transactions.closeHint', { symbol, date: formatSessionDay(suggestion.date, locale), price: formatUsd(suggestion.close, locale) }) }}
+            {{ t(isPastPrices ? 'transactions.closeHintPast' : 'transactions.closeHint', { symbol, date: formatSessionDay(suggestion.date, locale), price: formatUsd(suggestion.close, locale) }) }}
             <button type="button" class="link-btn" @click="draft.price = suggestion.close">{{ t('transactions.usePrice') }}</button>
           </p>
           <p v-else-if="pricedSymbols.length">{{ t('transactions.symbolHint', { symbols: pricedSymbols.join(', ') }) }}</p>
@@ -106,7 +109,7 @@ import { formatSessionDay, formatShares, formatUsd } from '@/utils/localeFormat'
 import { failureMessage, transactionTypeLabel } from '@/utils/localizedMessages'
 import { logger } from '@/utils/logger'
 import {
-  closeOnOrBefore, draftTotal, emptyDraft, sharesHeldAt, toTransactionRequest, type TransactionDraft
+  closeOnOrBefore, defaultTradeTime, draftTotal, emptyDraft, sharesHeldAt, toTransactionRequest, type TransactionDraft
 } from '@/utils/transactionDraft'
 import { normalizeSymbol } from '@/utils/symbol'
 import { TRANSACTION_TYPES } from '@/utils/transactionFilter'
@@ -122,6 +125,7 @@ const copied = ref(Boolean(props.initial))
 const draft = ref<TransactionDraft>({ ...(props.initial ?? emptyDraft()) })
 const pricedSymbols = ref<string[]>([])
 const candles = ref<Candle[]>([])
+const lastPriceDay = ref<string>()
 let pendingSubmit: { body: string; key: string } | null = null
 
 const isCash = computed(() => isCashMovement(draft.value.type))
@@ -129,6 +133,9 @@ const symbol = computed(() => normalizeSymbol(draft.value.symbol) ?? '')
 const total = computed(() => draftTotal(draft.value))
 
 const suggestion = computed(() => closeOnOrBefore(candles.value, draft.value.timestamp.slice(0, 10)))
+
+/** 시세가 끝난 뒤의 날짜: 그날의 종가가 아니라 마지막 종가로 평가한다 */
+const isPastPrices = computed(() => Boolean(suggestion.value && suggestion.value === candles.value.at(-1) && draft.value.timestamp.slice(0, 10) > suggestion.value.date))
 
 /** 매도할 때만: 그 시각에 가지고 있던 주식 수 */
 const held = computed(() => {
@@ -152,10 +159,12 @@ function signed(value: number) {
   return `${value < 0 ? '-' : ''}${formatUsd(Math.abs(value), locale.value)}`
 }
 
+const blank = () => emptyDraft(defaultTradeTime(lastPriceDay.value, transactionStore.ledgerRows))
+
 function reset() {
   pendingSubmit = null
   copied.value = false
-  draft.value = emptyDraft()
+  draft.value = blank()
   transactionStore.clearError()
 }
 
@@ -195,7 +204,11 @@ async function loadCandles(of: string): Promise<Candle[]> {
 onMounted(async () => {
   transactionStore.clearError()
   try {
+    const untouched = draft.value.timestamp
     pricedSymbols.value = await candleRepository.listSymbols()
+    lastPriceDay.value = await candleRepository.lastDay()
+    // 시세를 읽는 사이에 고친 날짜는 바꾸지 않는다
+    if (!props.initial && draft.value.timestamp === untouched) draft.value.timestamp = blank().timestamp
   } catch (err) {
     logger.warn('Failed to list sample symbols', { error: String(err) })
   }

@@ -18,7 +18,9 @@
     <transition name="popover-fade">
       <div
         v-if="isOpen"
+        ref="popoverRef"
         class="help-popover"
+        :style="{ left: `${position.left}px`, top: `${position.top}px` }"
         role="tooltip"
         @click.stop
         @keydown.escape="closeAndFocus"
@@ -44,9 +46,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { nextTick, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HelpCircle, X } from 'lucide-vue-next'
+import { popoverPosition } from '@/utils/popoverPosition'
 
 defineProps<{
   text: string
@@ -59,6 +62,32 @@ const { t } = useI18n()
 const isOpen = ref(false)
 const wrapperRef = ref<HTMLElement | null>(null)
 const triggerRef = ref<HTMLButtonElement | null>(null)
+const popoverRef = ref<HTMLElement | null>(null)
+const position = reactive({ left: 0, top: 0 })
+
+function place() {
+  if (!triggerRef.value || !popoverRef.value) return
+  const { offsetWidth: width, offsetHeight: height } = popoverRef.value
+  Object.assign(position, popoverPosition(
+    triggerRef.value.getBoundingClientRect(),
+    { width, height },
+    { width: document.documentElement.clientWidth, height: window.innerHeight }
+  ))
+}
+
+function follow(on: boolean) {
+  const change = on ? 'addEventListener' : 'removeEventListener'
+  // 가로로 스크롤되는 표 안에서도 물음표를 따라가도록 capture로 듣는다
+  window[change]('scroll', place, { capture: true })
+  window[change]('resize', place)
+}
+
+watch(isOpen, async (open) => {
+  follow(open)
+  if (!open) return
+  await nextTick()
+  place()
+})
 
 function toggle() {
   isOpen.value = !isOpen.value
@@ -91,6 +120,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  follow(false)
   document.removeEventListener('click', handleDocumentClick)
   document.removeEventListener('keydown', handleDocumentKeydown)
 })
@@ -151,29 +181,16 @@ onBeforeUnmount(() => {
 }
 
 .help-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
+  /* fixed: a scrolling ledger or the edge of a phone must not cut the explanation */
+  position: fixed;
   z-index: 100;
-  width: max-content;
-  max-width: 280px;
-  min-width: 200px;
+  width: min(300px, calc(100vw - 24px));
   padding: var(--space-3) var(--space-4);
   background-color: var(--paper-raised);
   border: 1.5px solid var(--ink);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   text-align: left;
   white-space: normal;
-}
-
-@media (max-width: 600px) {
-  .help-popover {
-    left: auto;
-    right: -10px;
-    transform: none;
-    max-width: 240px;
-  }
 }
 
 .popover-head {
@@ -218,7 +235,8 @@ onBeforeUnmount(() => {
 .popover-body {
   margin: 0;
   font-family: var(--font-body);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
+  font-weight: 400;
   line-height: 1.5;
   color: var(--ink);
 }
@@ -253,6 +271,6 @@ onBeforeUnmount(() => {
 .popover-fade-enter-from,
 .popover-fade-leave-to {
   opacity: 0;
-  transform: translateX(-50%) translateY(-4px);
+  transform: translateY(-4px);
 }
 </style>

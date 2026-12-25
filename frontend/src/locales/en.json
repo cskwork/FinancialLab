@@ -32,7 +32,7 @@
     "dashboard": "Dashboard - FinLab",
     "transactions": "Transactions - FinLab",
     "goalsPlans": "Goals & Plans - FinLab",
-    "backtest": "Backtest Lab - FinLab",
+    "backtest": "What-if backtest - FinLab",
     "apiPlayground": "API Playground - FinLab",
     "docs": "Docs - FinLab",
     "notFound": "Page not found - FinLab",
@@ -146,7 +146,7 @@
     "dashboard": "Dashboard",
     "transactions": "Transactions",
     "goalsPlans": "Goals & Plans",
-    "backtestLab": "Backtest Lab",
+    "backtestLab": "What-if test",
     "backend": "Backend",
     "mock": "Mock",
     "live": "Live",
@@ -168,18 +168,18 @@
     "erase": "Erase this browser’s records",
     "eraseConfirm": "Erase every portfolio, trade, goal and plan that FinLab keeps in this browser, and start again with the sample data? This cannot be undone.",
     "eraseAction": "Erase and restart",
-    "eraseFailed": "Could not erase the records. Close other FinLab tabs and try again."
+    "eraseFailed": "Could not erase the records. Close other FinLab tabs and try again.",
+    "sampleChip": "Sample"
   },
   "landing": {
     "subjectValue": "Investing practice",
     "sheetValue": "00 · Cover",
     "coverLinks": "Cover links",
-    "tagline": "Practise keeping a portfolio, and see how every figure is worked out.",
+    "tagline": "Practise investing with virtual money, and see how every gain and loss is worked out.",
     "primaryActions": "Primary actions",
     "tryDashboard": "Open the demo",
     "openingDemo": "Opening demo…",
     "tryApi": "Try the API",
-    "javaDocs": "Docs and test results",
     "demoNote": "No sign-up or password. The demo account ({email}) already has sample trades, and everything you change stays in this browser.",
     "heroAlt": "A green engineering computation pad with two hand-plotted pencil curves, columns of figures, one negative value in red pencil and a final figure boxed in yellow highlighter, beside a mechanical pencil and a red pencil.",
     "heroCaption": "Illustration: a sheet of working, by hand.",
@@ -215,7 +215,8 @@
     "exampleMonthly": "Monthly buying",
     "exampleLump": "Lump sum",
     "exampleOpen": "See the working",
-    "source": "Source code on GitHub"
+    "source": "Source code on GitHub",
+    "tryBacktest": "What if I bought monthly?"
   },
   "login": {
     "title": "FinLab",
@@ -237,7 +238,7 @@
     "insideDashboard": "Total value, profit and risk of a sample portfolio",
     "insideTransactions": "The ledger behind it, open for your own trades",
     "insideGoals": "Savings goals and regular buying plans",
-    "insideBacktest": "Monthly buying against a lump sum",
+    "insideBacktest": "What monthly buying would have become",
     "openWithout": "The {api} and the {docs} open without logging in.",
     "api": "API playground",
     "docs": "docs"
@@ -387,7 +388,9 @@
       "fee": "Fee in USD. Blank means 0.",
       "timestamp": "Date and time, such as 2024-01-02T14:30:00Z. Required.",
       "note": "Any text. Optional."
-    }
+    },
+    "dateHint": "The date starts at {date}, the last day with sample prices.",
+    "closeHintPast": "There is no {symbol} sample price for this date. It will be valued at the {date} close, {price}."
   },
   "goals": {
     "title": "Goals & Plans",
@@ -399,7 +402,7 @@
     "addGoal": "Add Goal",
     "goalName": "Goal Name",
     "goalNamePlaceholder": "Retirement Fund",
-    "targetAmountUsd": "Target Amount (USD)",
+    "targetAmountUsd": "Target Amount",
     "targetDate": "Target Date",
     "saveGoal": "Save Goal",
     "loadingGoals": "Loading goals...",
@@ -410,7 +413,7 @@
     "plansBody": "Recurring buys you intend to make. FinLab does not place orders.",
     "addPlan": "Add Plan",
     "symbol": "Symbol",
-    "amountPerIntervalUsd": "Amount per Interval (USD)",
+    "amountPerIntervalUsd": "Amount per Interval",
     "interval": "Interval",
     "weekly": "Weekly",
     "monthly": "Monthly",
@@ -447,10 +450,10 @@
     "budgetExplained": "Weekly plans count as 52 buys spread over 12 months. No investment growth is assumed.",
     "budgetEmpty": "Nothing to compare yet",
     "budgetEmptyHint": "Add an open goal and an active plan, and FinLab compares them month by month.",
-    "savedSoFarUsd": "Saved So Far (USD)",
+    "savedSoFarUsd": "Saved So Far",
     "savedOf": "{saved} saved of {target}, due {date}",
     "addSavings": "Add savings",
-    "savingsAmount": "Amount to add (USD)",
+    "savingsAmount": "Amount to add",
     "savingsSave": "Add to goal",
     "editGoal": "Edit goal {name}",
     "editPlan": "Edit plan {symbol}",
@@ -463,13 +466,17 @@
     "resume": "Resume",
     "ended": "Ended",
     "planPaused": "{symbol} plan paused.",
-    "planResumed": "{symbol} plan resumed."
+    "planResumed": "{symbol} plan resumed.",
+    "savedOfWon": "In won: about {saved} of {target}, at the example rate.",
+    "justSaved": "Just saved",
+    "whatIf": "Curious about the past?",
+    "whatIfLink": "See what monthly buying would have become"
   },
   "backtest": {
-    "title": "Backtest Lab",
-    "subtitle": "Give the same money to dollar-cost averaging and to a lump sum, then compare where each ends.",
-    "presetsTitle": "Start from an example",
-    "presetsDesc": "Each example runs right away and splits the same money both ways.",
+    "title": "What if you had invested monthly?",
+    "subtitle": "Backtest: work out regular buying on 2024 sample prices, and compare it with buying all at once.",
+    "presetsTitle": "Try an example",
+    "presetsDesc": "Each example runs right away and shows the result.",
     "preset1Title": "SPY, $100 a month",
     "preset1Desc": "An S&P 500 index ETF, bought once a month.",
     "preset2Title": "AAPL, $50 a week",
@@ -485,40 +492,35 @@
     "monthly": "Monthly",
     "startDate": "Start Date",
     "endDate": "End Date",
-    "initialCapital": "Starting Cash (USD)",
-    "dcaAmount": "Each DCA Buy (USD)",
+    "initialCapital": "Starting Cash",
     "dateError": "Start date must be before end date.",
     "running": "Running...",
     "run": "Run Backtest",
-    "dataRange": "Data: {range}",
+    "dataRange": "Sample prices cover {start} to {end} only, {length}. A run has to stay inside that.",
     "results": "Results",
-    "verdictLump": "Lump sum ended higher",
-    "verdictDca": "DCA ended higher",
-    "difference": "by",
+    "verdictLump": "Buying at once ends {amount} higher.",
+    "verdictDca": "Split buying ends {amount} higher.",
     "lumpSum": "Lump Sum",
     "totalInvested": "Invested",
     "finalValue": "Shares at last close",
     "returnPct": "Return on starting cash",
-    "chartDca": "DCA",
     "chartLump": "Lump Sum",
-    "chartCaption": "Shares plus cash at each daily close. Fees and slippage are not modelled.",
-    "empty": "Run the simulation to see which approach ends higher for your symbol and period.",
+    "chartCaption": "Shares plus cash not yet invested, at each daily close. Fees and slippage are not modelled.",
+    "empty": "Run the backtest to see what the money would have become.",
     "invalidInput": "Enter a valid period and amounts.",
     "insufficientData": "This period has {count} sessions of sample prices. Choose a longer one with at least {min}.",
     "failed": "Could not run the backtest.",
     "symbolsFailed": "Could not load the backtest sample data.",
-    "amountError": "Enter amounts from $0.01 to {max}.",
-    "fairNote": "Both start with the same cash. The lump sum invests it all on the first session. DCA buys on the first session of each week or month and holds the rest as cash without interest.",
-    "verdictTie": "Both ended level",
-    "verdictBasis": "Both started with {capital}. DCA paid {avg} per share on average, against {first} for the lump sum.",
-    "cashLeftNote": "DCA still held {cash} in cash at the end.",
+    "amountError": "Enter amounts from {min} to {max}.",
+    "verdictTie": "Both end level.",
+    "cashLeftNote": "Split buying comes to {total} with its {cash} of unspent cash.",
     "purchases": "Purchases",
     "averageCost": "Average cost",
     "sharesHeld": "Shares held",
     "cashLeft": "Cash left",
     "endingValue": "Ending value",
     "maxDrawdown": "Max drawdown",
-    "chartLabel": "DCA and lump-sum value by session",
+    "chartLabel": "Split-buying and lump-sum value by session",
     "unknownSymbol": "There are no sample prices for {symbol}. Choose a symbol from the list.",
     "unreadableLink": "This link has a missing or unreadable symbol, interval or amount. Set the conditions in the form and run the backtest.",
     "buysHeading": "The {count} DCA buy | All {count} DCA buys",
@@ -527,10 +529,42 @@
     "buyAmount": "Spent",
     "buyShares": "Shares",
     "copyLink": "Copy link to this run",
-    "limits": "One short period cannot show which approach is better in general. Change the dates and watch how the answer moves."
+    "limits": "A result over about three months says nothing about years. Change the dates and the symbol and watch how the answer moves.",
+    "amount": {
+      "MONTHLY": "Amount each month",
+      "WEEKLY": "Amount each week"
+    },
+    "period": "Period",
+    "rangeError": "There are no prices for these dates. Choose dates from {start} to {end}.",
+    "useWholeRange": "Use the whole period",
+    "length": {
+      "days": "{count} day | {count} days",
+      "months": "about {count} month | about {count} months"
+    },
+    "advanced": "Set the starting cash yourself",
+    "capitalNote": "Leave it empty to use the total of all the buys. If you set it, unspent money stays as cash without interest, and buying stops when it runs out.",
+    "schedule": "{count} buy, {total} in all. | {count} buys, {total} in all.",
+    "answerLead": "Putting in {invested} over {length}, in {count} buy, would have become | Putting in {invested} over {length}, in {count} buys, would have become",
+    "shortened": "Only {start} to {end} was calculated, because the requested period goes beyond the sample prices.",
+    "compareHeading": "And all at once?",
+    "compareLump": "The same {capital} invested on the first day would be {lump}.",
+    "split": {
+      "MONTHLY": "Monthly (DCA)",
+      "WEEKLY": "Weekly (DCA)"
+    },
+    "about": {
+      "SPY": "SPY: a fund that follows the S&P 500, an index of about 500 large US companies, and trades like a stock (ETF).",
+      "QQQ": "QQQ: a fund that follows the Nasdaq-100, about 100 large companies with a heavy share of technology (ETF).",
+      "AAPL": "AAPL: shares of one company, Apple.",
+      "MSFT": "MSFT: shares of one company, Microsoft.",
+      "NVDA": "NVDA: shares of one company, Nvidia."
+    },
+    "answerInDollars": "In dollars: {invested} in, {value} out ({rate}).",
+    "answerInWon": "In won: about {invested} in, about {value} out ({rate})."
   },
   "chart": {
-    "singleSession": "One session so far. The line starts with the second."
+    "singleSession": "One session so far. The line starts with the second.",
+    "breakNote": "The double slash on the axis marks a gap in the dates."
   },
   "playground": {
     "title": "API Playground",
@@ -586,7 +620,8 @@
     "missingParameters": "Fill in {names} first.",
     "confirmDelete": "Send {request}? It deletes the record from this browser and cannot be undone.",
     "confirmDeleteLive": "Send {request}? It deletes the record on the connected server and cannot be undone.",
-    "sendDelete": "Send and delete"
+    "sendDelete": "Send and delete",
+    "responseFields": "Response fields"
   },
   "docs": {
     "title": "Documentation Hub",
@@ -630,8 +665,6 @@
     "fifoTip": "If purchase prices vary over time, FIFO affects realized gains on partial sales.",
     "dca": "Dollar-Cost Averaging (DCA) invests a fixed amount at regular intervals regardless of price fluctuations.",
     "dcaTip": "Helps lower your average cost during market downturns without timing the market.",
-    "lumpSum": "Lump Sum investing puts your entire investment capital to work at a single point in time.",
-    "lumpSumTip": "Historically in bull markets, immediate exposure often outperforms DCA due to earlier market participation.",
     "sharpe": "The Sharpe Ratio measures excess return per unit of volatility (risk). Higher values indicate better risk-adjusted returns.",
     "sharpeTip": "Above 1.0 is generally good; above 2.0 is considered very strong.",
     "volatility": "Volatility (annualized standard deviation) measures how widely asset returns fluctuate around their average.",
@@ -641,9 +674,6 @@
     "weight": "Weight is the percentage of total portfolio market value held in this asset.",
     "avgCost": "Average cost basis per share across currently held lots (including buy fees).",
     "marketValue": "Shares held multiplied by the latest sample close. Cash is counted separately.",
-    "initialCapital": "The cash both strategies start with. The lump sum invests all of it at once.",
-    "dcaAmount": "How much DCA buys each time, until the starting cash runs out.",
-    "symbolSpy": "SPY is the benchmark ETF tracking the S&P 500 index.",
     "realizedPnL": "Realized PnL is sale proceeds after fees minus the FIFO cost of the shares sold.",
     "maxDrawdown": "Max drawdown is the largest fall from a previous peak. Smaller is steadier."
   },
@@ -674,7 +704,8 @@
     "lotUsed": "Lot bought {date}",
     "showAllSales": "Show all {count} sales",
     "showFewer": "Show fewer",
-    "cashApart": "Shares only. The ledger also holds {amount} in cash."
+    "cashApart": "Shares only. The ledger also holds {amount} in cash.",
+    "valuedAt": "valued at the {date} close"
   },
   "portfolios": {
     "manage": "Manage",
@@ -774,5 +805,13 @@
     "limitCosts": "Dividends, taxes, currency exchange and interest on cash are not modelled. Backtests also leave out fees.",
     "limitSessions": "Trades in a backtest happen at the closing price of the day.",
     "limitAdvice": "FinLab is for learning. It is not investment or tax advice."
+  },
+  "money": {
+    "unit": "Currency",
+    "won": "KRW",
+    "dollar": "USD",
+    "rate": "example rate: $1 = {won} won",
+    "asWon": "about {amount}",
+    "asDollar": "{amount} in dollars"
   }
 }

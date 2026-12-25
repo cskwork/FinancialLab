@@ -51,6 +51,16 @@ describe('mockApiClient integrations', () => {
     const metricsResponse = await mockApiClient.getPortfolioMetrics(portfolioId)
     expect(metricsResponse.success).toBe(true)
     expect(metricsResponse.data?.totalValue).toBeGreaterThan(0)
+    // 입금 기록이 없으면 잔액을 알 수 없다
+    expect(metricsResponse.data?.cash).toBeNull()
+  })
+
+  it('reports the cash the dashboard shows, not zero', async () => {
+    const { portfolioId } = await seedPortfolio()
+    const timestamp = '2023-12-01T00:00:00.000Z'
+    await mockApiClient.createTransaction({ portfolioId, type: 'DEPOSIT', qty: 5000, price: 1, fee: 0, timestamp })
+    const metrics = await mockApiClient.getPortfolioMetrics(portfolioId)
+    expect(metrics.data?.cash).toBe(3999)
   })
 
   it('uses the same percent-based Sharpe arithmetic in the mock API', async () => {

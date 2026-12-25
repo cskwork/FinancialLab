@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closeOnOrBefore, draftFromTransaction, draftTotal, emptyDraft, sharesHeldAt, toTransactionRequest, type TransactionDraft } from './transactionDraft'
+import { closeOnOrBefore, defaultTradeTime, draftFromTransaction, draftTotal, emptyDraft, sharesHeldAt, toTransactionRequest, type TransactionDraft } from './transactionDraft'
 
 const draft = (over: Partial<TransactionDraft>): TransactionDraft => ({ ...emptyDraft(new Date(2024, 0, 2, 9, 30)), ...over })
 
@@ -51,5 +51,20 @@ describe('transaction draft', () => {
     const candles = [candle('2024-01-05', 10), candle('2024-01-08', 11)]
     expect(closeOnOrBefore(candles, '2024-01-07')?.close).toBe(10)
     expect(closeOnOrBefore(candles, '2024-01-04')).toBeUndefined()
+  })
+})
+
+describe('defaultTradeTime', () => {
+  const now = new Date(2026, 11, 25, 10, 0)
+  const at = (timestamp: Date) => ({ portfolioId: 1, type: 'DEPOSIT' as const, qty: 1, price: 1, fee: 0, timestamp })
+
+  it('starts a practice trade on the last day that has a price', () => {
+    expect(defaultTradeTime('2024-04-01', [], now).toDateString()).toBe(new Date(2024, 3, 1).toDateString())
+  })
+
+  it('never puts a new entry before the newest one, and never in the future', () => {
+    const later = new Date(2024, 5, 3, 14, 0)
+    expect(defaultTradeTime('2024-04-01', [at(later)], now).getTime()).toBeGreaterThanOrEqual(later.getTime())
+    expect(defaultTradeTime(undefined, [], now)).toEqual(now)
   })
 })

@@ -27,6 +27,11 @@ export function formatUsd(value: number, locale: string, fractionDigits = 2): st
   return `$${formatNumber(value, locale, fractionDigits)}`
 }
 
+/** 한 주당 원가: 수량을 곱하면 원가 합계가 나오도록 필요한 소수 자리까지 (최대 6자리) */
+export function formatUnitCost(value: number, locale: string): string {
+  return `$${value.toLocaleString(localeTag(locale), { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
+}
+
 /** 부호를 붙인 USD 금액 (색만으로 손익을 구분하지 않도록) */
 export function formatSignedUsd(value: number, locale: string): string {
   return `${value >= 0 ? '+' : '-'}${formatUsd(Math.abs(value), locale)}`

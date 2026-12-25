@@ -29,7 +29,7 @@ public class MetricsService {
         var totalValue = valuation.holdings().stream().map(HoldingService.HoldingView::marketValue)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (valuation.holdings().isEmpty() || totalValue.signum() == 0) {
-            return new Snapshot(0, portfolioId, clock.instant(), BigDecimal.ZERO, BigDecimal.ZERO,
+            return new Snapshot(0, portfolioId, clock.instant(), BigDecimal.ZERO, valuation.cash(),
                     BigDecimal.ZERO, BigDecimal.ZERO, 0, 0, 0);
         }
 
@@ -58,7 +58,7 @@ public class MetricsService {
             cumulativeReturn = cumulativeReturn.multiply(BigDecimal.ONE.add(BigDecimal.valueOf(dailyReturn / 100)), PRECISION);
         }
         var pnlYtd = cumulativeReturn.subtract(BigDecimal.ONE).multiply(totalValue, PRECISION);
-        return new Snapshot(0, portfolioId, clock.instant(), totalValue, BigDecimal.ZERO, pnlDaily,
+        return new Snapshot(0, portfolioId, clock.instant(), totalValue, valuation.cash(), pnlDaily,
                 pnlYtd, calculated.volatility(), calculated.sharpe(), calculated.maxDrawdown());
     }
 
